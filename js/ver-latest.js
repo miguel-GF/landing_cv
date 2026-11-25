@@ -361,6 +361,8 @@ const app = createApp({
         }
 
         docente.status = "Completado";
+        docente.estado_expediente = "Cerrado";
+        docente.porcentaje_avance = 100;
         docente.finalizado_fecha =
           response.data.curriculum?.finalizado_fecha || new Date().toISOString();
       } catch (error) {
@@ -386,6 +388,7 @@ const app = createApp({
         }
 
         docente.status = "Activo";
+        docente.estado_expediente = "Abierto";
         docente.finalizado_fecha = null;
       } catch (error) {
         alert(

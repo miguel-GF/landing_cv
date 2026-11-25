@@ -176,6 +176,10 @@ Fecha de referencia: **2026-11-24**
   - Modales admin de contraseña y de documentos faltantes.
   - Subida de fotografía del docente con vista previa y avance.
   - Avatar de la foto en el listado admin y modal para verla en grande.
+  - Dos estados en admin: global (`Activo` / `Baja`) y expediente
+    (`Abierto` / `Cerrado`), más el `%` real de avance del docente.
+  - Detalle del docente con tarjeta de foto, estados, folio, nacimiento
+    (con edad) y celular; sin botones de acción en esa pantalla.
 - Pruebas en navegador:
   - correo nuevo → contraseña → copiar → formulario,
   - correo existente → contraseña incorrecta → error,

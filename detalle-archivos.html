@@ -64,13 +64,69 @@
        </div>
    
        <!-- Estado: Detalle -->
-       <div v-if="docente" class="card shadow">
-         <div class="card-body">
-           <h3 class="card-title">{{ docente.nombre }}</h3>
-           <p class="text-muted">ID del Curriculum: {{ docente.curriculum_docente_id }}</p>
-   
+       <div v-if="docente" class="card detalle-card shadow border-0 mb-4">
+         <div class="card-body p-4">
+           <div class="d-flex align-items-start gap-3">
+             <button v-if="fotoUrl" type="button" class="admin-avatar admin-avatar-lg" @click="abrirFoto"
+               title="Ver fotografía en grande">
+               <img :src="fotoUrl" class="cargada" alt="Fotografía del docente">
+             </button>
+             <div v-else class="admin-avatar admin-avatar-lg admin-avatar-vacio" title="Sin fotografía">
+               <i class="bi bi-person"></i>
+             </div>
+
+             <div class="flex-grow-1" style="min-width: 0;">
+               <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+                 <div>
+                   <h3 class="h4 mb-1 text-break">{{ docente.nombre || '--' }}</h3>
+                   <div class="text-muted small text-break">
+                     <i class="bi bi-envelope me-1"></i>{{ docente.correo_institucional || 'Sin correo' }}
+                   </div>
+                 </div>
+                 <div class="d-flex flex-wrap gap-1">
+                   <span class="badge" :class="docente.estado_global === 'Baja' ? 'bg-danger' : 'bg-success'">
+                     {{ docente.estado_global || 'Activo' }}
+                   </span>
+                   <span class="badge"
+                     :class="docente.estado_expediente === 'Cerrado' ? 'bg-primary' : 'bg-warning text-dark'">
+                     {{ docente.estado_expediente || 'Abierto' }}
+                   </span>
+                 </div>
+               </div>
+
+               <div class="d-flex align-items-center gap-2 mt-3">
+                 <div class="progress avance-mini" role="progressbar"
+                   :aria-valuenow="docente.porcentaje_avance || 0" aria-valuemin="0" aria-valuemax="100">
+                   <div class="progress-bar bg-warning"
+                     :style="{ width: (docente.porcentaje_avance || 0) + '%' }"></div>
+                 </div>
+                 <small class="fw-bold">{{ docente.porcentaje_avance || 0 }}% de avance</small>
+               </div>
+             </div>
+           </div>
+
            <hr>
-   
+
+           <div class="detalle-datos">
+             <div>
+               <small>Folio</small>
+               <strong>{{ docente.folio || 'N/A' }}</strong>
+             </div>
+             <div>
+               <small>Nacimiento</small>
+               <strong>{{ formatearFecha(docente.fecha_nacimiento) }}</strong>
+               <span v-if="edad !== null" class="text-muted small">{{ edad }} años</span>
+             </div>
+             <div>
+               <small>Celular</small>
+               <strong>{{ docente.numero_celular || 'N/A' }}</strong>
+             </div>
+           </div>
+         </div>
+       </div>
+
+       <div v-if="docente" class="card shadow border-0">
+         <div class="card-body">
            <h5>Documentos</h5>
            <ul v-if="docente.documentos && docente.documentos.length" class="list-group">
              <li v-for="doc in docente.documentos" :key="doc.curriculum_docente_archivo_id" class="list-group-item">
@@ -92,11 +148,34 @@
        </div>
 
      </div>
+
+    <!-- Modal foto del docente -->
+    <div class="modal fade" id="modalFotoDetalle" tabindex="-1" aria-labelledby="fotoDetalleLabel" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content">
+          <div class="modal-header bg-dark text-white">
+            <h5 class="modal-title" id="fotoDetalleLabel">
+              <i class="bi bi-person-bounding-box me-2"></i>
+              {{ docente?.nombre || 'Fotografía del docente' }}
+            </h5>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
+              aria-label="Close"></button>
+          </div>
+          <div class="modal-body text-center">
+            <img v-if="fotoUrl" :src="fotoUrl" class="foto-ampliada" alt="Fotografía del docente">
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- Scripts -->
   <script src="js/vue3.js"></script>
   <script src="js/axios.min.js"></script>
+  <script src="bootstrap/js/bootstrap.bundle.min.js"></script>
   <script src="js/config.js"></script>
   <script src="js/detalle.js"></script>
 </body>

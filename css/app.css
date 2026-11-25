@@ -594,3 +594,48 @@ body {
   border-radius: 0.75rem;
   object-fit: contain;
 }
+
+.admin-avatar-lg {
+  width: 88px;
+  height: 88px;
+  font-size: 2.4rem;
+}
+
+.avance-mini {
+  width: 120px;
+  height: 8px;
+  border-radius: 999px;
+  background: #e5e7eb;
+}
+
+.detalle-datos {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.detalle-datos small {
+  display: block;
+  color: #6b7280;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.detalle-datos strong {
+  display: block;
+  color: #111827;
+  word-break: break-word;
+}
+
+@media (max-width: 575.98px) {
+  .detalle-datos {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-avatar-lg {
+    width: 72px;
+    height: 72px;
+  }
+}
