@@ -119,16 +119,30 @@
             class="col-md-6 col-lg-4 mb-4">
             <div class="card shadow-sm h-100 border-0">
               <div class="card-body">
-                <div class="d-flex justify-content-between align-items-start gap-2">
-                  <h5 class="card-title fw-bold text-primary mb-0">{{ docente.nombre || '--' }}</h5>
-                  <span class="badge"
-                    :class="(docente.status || '').toLowerCase() === 'completado' ? 'bg-success' : 'bg-warning text-dark'">
-                    {{ docente.status || 'Activo' }}
-                  </span>
+                <div class="d-flex align-items-start gap-3">
+                  <button v-if="docente.foto" type="button" class="admin-avatar"
+                    @click="abrirFoto(docente)" :title="'Ver foto de ' + (docente.nombre || 'docente')">
+                    <img v-foto="docente.foto.curriculum_docente_archivo_id" alt="Foto del docente">
+                  </button>
+                  <div v-else class="admin-avatar admin-avatar-vacio" title="Sin fotografía">
+                    <i class="bi bi-person"></i>
+                  </div>
+
+                  <div class="flex-grow-1" style="min-width: 0;">
+                    <div class="d-flex justify-content-between align-items-start gap-2">
+                      <h5 class="card-title fw-bold text-primary mb-0 text-break">{{ docente.nombre || '--' }}</h5>
+                      <span class="badge"
+                        :class="(docente.status || '').toLowerCase() === 'completado' ? 'bg-success' : 'bg-warning text-dark'">
+                        {{ docente.status || 'Activo' }}
+                      </span>
+                    </div>
+                    <div class="small text-muted mt-1 text-break">
+                      <i class="bi bi-envelope me-1"></i>{{ docente.correo_institucional || 'Sin correo' }}
+                    </div>
+                  </div>
                 </div>
                 <hr>
                 <p class="card-text text-muted small">
-                  <strong>Correo:</strong> {{ docente.correo_institucional || 'N/A' }}<br>
                   <strong>Folio:</strong> {{ docente.folio || 'N/A' }}<br>
                   <strong>Nacimiento:</strong> {{ docente.fecha_nacimiento || 'N/A' }}<br>
                   <strong>Celular:</strong> {{ docente.numero_celular || 'N/A' }}<br>
@@ -219,6 +233,34 @@
           </div>
           <div class="modal-footer">
             <button type="button" class="btn btn-warning" data-bs-dismiss="modal">Entendido</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal foto del docente -->
+    <div class="modal fade" id="modalFotoAdmin" tabindex="-1" aria-labelledby="fotoAdminLabel"
+      aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content">
+          <div class="modal-header bg-dark text-white">
+            <h5 class="modal-title" id="fotoAdminLabel">
+              <i class="bi bi-person-bounding-box me-2"></i>
+              {{ fotoAmpliada?.nombre || 'Fotografía del docente' }}
+            </h5>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
+              aria-label="Close"></button>
+          </div>
+          <div class="modal-body text-center">
+            <div v-if="fotoCargando" class="py-4">
+              <div class="spinner-border text-primary" role="status"></div>
+              <p class="text-muted small mt-2 mb-0">Cargando fotografía...</p>
+            </div>
+            <img v-else-if="fotoAmpliada?.url" :src="fotoAmpliada.url" class="foto-ampliada"
+              alt="Fotografía del docente">
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
           </div>
         </div>
       </div>

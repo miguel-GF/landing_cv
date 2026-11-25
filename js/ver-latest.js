@@ -40,7 +40,80 @@ function borrarSesionCurriculums() {
 
 const { createApp } = Vue;
 
-createApp({
+// Cache de fotografias de docentes para no descargarlas mas de una vez.
+const fotosCache = new Map();
+const fotosPendientes = new Map();
+let observadorFotos = null;
+
+async function obtenerFotoUrl(archivoId) {
+  const id = String(archivoId ?? "");
+
+  if (!id) {
+    throw new Error("El docente no tiene fotografía.");
+  }
+
+  if (fotosCache.has(id)) {
+    return fotosCache.get(id);
+  }
+
+  if (fotosPendientes.has(id)) {
+    return fotosPendientes.get(id);
+  }
+
+  const promesa = (async () => {
+    const formData = new FormData();
+    formData.append("archivoId", id);
+
+    const response = await axios.post("docente/descargar/documento", formData, {
+      responseType: "blob",
+    });
+
+    const url = window.URL.createObjectURL(response.data);
+    fotosCache.set(id, url);
+    return url;
+  })().finally(() => fotosPendientes.delete(id));
+
+  fotosPendientes.set(id, promesa);
+
+  return promesa;
+}
+
+async function cargarFotoAvatar(elemento) {
+  const archivoId = elemento.dataset.archivoId;
+  if (!archivoId) return;
+
+  try {
+    const url = await obtenerFotoUrl(archivoId);
+    elemento.src = url;
+    elemento.classList.add("cargada");
+  } catch (error) {
+    console.warn("No se pudo cargar la foto del docente:", error);
+  }
+}
+
+function observarFoto(elemento) {
+  if (!("IntersectionObserver" in window)) {
+    cargarFotoAvatar(elemento);
+    return;
+  }
+
+  if (!observadorFotos) {
+    observadorFotos = new IntersectionObserver(
+      (entradas) => {
+        entradas.forEach((entrada) => {
+          if (!entrada.isIntersecting) return;
+          observadorFotos.unobserve(entrada.target);
+          cargarFotoAvatar(entrada.target);
+        });
+      },
+      { rootMargin: "200px" }
+    );
+  }
+
+  observadorFotos.observe(elemento);
+}
+
+const app = createApp({
   data() {
     return {
       // --- Control de Acceso (Modal) ---
@@ -64,6 +137,8 @@ createApp({
       passwordGenerada: "",
       passwordCopiada: false,
       faltantesAdmin: [],
+      fotoAmpliada: null,
+      fotoCargando: false,
     };
   },
   methods: {
@@ -320,6 +395,36 @@ createApp({
         );
       }
     },
+
+    /**
+     * Muestra la fotografia del docente en grande dentro de un modal.
+     */
+    async abrirFoto(docente) {
+      if (!docente?.foto) return;
+
+      this.fotoCargando = true;
+      this.fotoAmpliada = {
+        nombre: docente.nombre || docente.correo_institucional || "Docente",
+        url: "",
+      };
+
+      const modal = bootstrap.Modal.getOrCreateInstance(
+        document.getElementById("modalFotoAdmin")
+      );
+      modal.show();
+
+      try {
+        const url = await obtenerFotoUrl(
+          docente.foto.curriculum_docente_archivo_id
+        );
+        this.fotoAmpliada = { ...this.fotoAmpliada, url };
+      } catch (error) {
+        modal.hide();
+        alert("No se pudo cargar la fotografía del docente.");
+      } finally {
+        this.fotoCargando = false;
+      }
+    },
   },
   mounted() {
     if (this.autenticado) {
@@ -329,4 +434,28 @@ createApp({
 
     window.addEventListener("focus", this.validarSesion);
   },
-}).mount("#app");
+  beforeUnmount() {
+    clearTimeout(this.temporizadorSesion);
+    window.removeEventListener("focus", this.validarSesion);
+
+    if (observadorFotos) {
+      observadorFotos.disconnect();
+      observadorFotos = null;
+    }
+
+    fotosCache.forEach((url) => window.URL.revokeObjectURL(url));
+    fotosCache.clear();
+  },
+});
+
+app.directive("foto", {
+  mounted(elemento, binding) {
+    elemento.dataset.archivoId = binding.value ?? "";
+    observarFoto(elemento);
+  },
+  beforeUnmount(elemento) {
+    if (observadorFotos) observadorFotos.unobserve(elemento);
+  },
+});
+
+app.mount("#app");

@@ -53,6 +53,15 @@ const CAMPOS_REQUERIDOS = [
 
 const DOCUMENTOS_REQUERIDOS = [
   {
+    tipo: "foto",
+    label: "Fotografía del docente",
+    descripcion: "Una foto reciente de tu rostro, de frente y con buena iluminación.",
+    archivoKey: "archivoFoto",
+    descripcionKey: null,
+    accept: ".jpg,.jpeg,.png",
+    icon: "bi-person-square",
+  },
+  {
     tipo: "cv",
     label: "Currículum (CV)",
     descripcion: "Tu trayectoria profesional y académica.",
@@ -215,6 +224,9 @@ createApp({
     const descripciones = reactive({});
     const archivosNuevos = reactive({});
     const archivosExistentes = reactive({});
+    const fotoUrl = ref("");
+    const fotoCargando = ref(false);
+    let fotoArchivoIdActual = null;
 
     let modalPasswordNueva = null;
     let modalError = null;
@@ -337,6 +349,7 @@ createApp({
         delete archivosExistentes[documento.tipo];
         descripciones[documento.tipo] = "";
       });
+      limpiarFotoUrl();
       guardadoEn.value = "";
       mensajeInfo.value = "";
       mensajeError.value = "";
@@ -419,6 +432,73 @@ createApp({
       }
     };
 
+    const limpiarFotoUrl = () => {
+      if (fotoUrl.value) {
+        window.URL.revokeObjectURL(fotoUrl.value);
+      }
+      fotoUrl.value = "";
+      fotoArchivoIdActual = null;
+    };
+
+    const cargarFotoExistente = async () => {
+      const documento = archivosExistentes["foto"];
+
+      if (!documento) {
+        limpiarFotoUrl();
+        return;
+      }
+
+      if (archivosNuevos["foto"]) return;
+
+      if (
+        fotoUrl.value &&
+        fotoArchivoIdActual === documento.curriculum_docente_archivo_id
+      ) {
+        return;
+      }
+
+      fotoCargando.value = true;
+
+      try {
+        const formData = new FormData();
+        formData.append("archivoId", documento.curriculum_docente_archivo_id);
+
+        const response = await axios.post(
+          `${API}/docente/descargar/documento`,
+          formData,
+          { headers: HEADERS, responseType: "blob" }
+        );
+
+        if (archivosNuevos["foto"]) return;
+
+        const url = window.URL.createObjectURL(new Blob([response.data]));
+
+        limpiarFotoUrl();
+        fotoUrl.value = url;
+        fotoArchivoIdActual = documento.curriculum_docente_archivo_id;
+      } catch (error) {
+        // La foto existente no se pudo cargar; se muestra solo el icono.
+      } finally {
+        fotoCargando.value = false;
+      }
+    };
+
+    const actualizarVistaFoto = () => {
+      if (archivosNuevos["foto"]) {
+        const url = window.URL.createObjectURL(archivosNuevos["foto"]);
+        limpiarFotoUrl();
+        fotoUrl.value = url;
+        return;
+      }
+
+      if (archivosExistentes["foto"]) {
+        cargarFotoExistente();
+        return;
+      }
+
+      limpiarFotoUrl();
+    };
+
     const aplicarDocumentos = (documentos = []) => {
       const mapa = {};
 
@@ -432,6 +512,8 @@ createApp({
         archivosExistentes[documento.tipo] = mapa[documento.tipo] || null;
         descripciones[documento.tipo] = mapa[documento.tipo]?.descripcion || "";
       });
+
+      actualizarVistaFoto();
     };
 
     const mostrarError = (error) => {
@@ -675,10 +757,11 @@ createApp({
     const aplicarRespuestaGuardado = (data) => {
       curriculumId.value = data.curriculum_docente_id || curriculumId.value;
 
+      limpiarArchivosNuevos();
+
       if (data.curriculum) aplicarCurriculum(data.curriculum);
       if (data.documentos) aplicarDocumentos(data.documentos);
 
-      limpiarArchivosNuevos();
       guardadoEn.value = new Date().toLocaleTimeString("es-MX", {
         hour: "2-digit",
         minute: "2-digit",
@@ -765,6 +848,7 @@ createApp({
         if (modalError) modalError.show();
         event.target.value = "";
         delete archivosNuevos[tipo];
+        if (tipo === "foto") actualizarVistaFoto();
         return;
       }
 
@@ -773,16 +857,21 @@ createApp({
         if (modalError) modalError.show();
         event.target.value = "";
         delete archivosNuevos[tipo];
+        if (tipo === "foto") actualizarVistaFoto();
         return;
       }
 
       archivosNuevos[tipo] = archivo;
+
+      if (tipo === "foto") actualizarVistaFoto();
     };
 
     const quitarArchivoNuevo = (tipo) => {
       delete archivosNuevos[tipo];
       const input = document.getElementById(`archivo_${tipo}`);
       if (input) input.value = "";
+
+      if (tipo === "foto") actualizarVistaFoto();
     };
 
     const descargarExistente = async (tipo) => {
@@ -884,6 +973,8 @@ createApp({
       descripciones,
       archivosNuevos,
       archivosExistentes,
+      fotoUrl,
+      fotoCargando,
       erroresFormato,
       progreso,
       pasoActual,

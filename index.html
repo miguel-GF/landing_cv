@@ -559,15 +559,21 @@
             <div class="alert alert-warning small mt-3">
               <i class="bi bi-exclamation-triangle me-2"></i>
               Todos los documentos son obligatorios para completar tu expediente.
-              Formatos permitidos: PDF; la cuenta bancaria en JPG o PNG. Máximo 10 MB por archivo.
+              Formatos permitidos: PDF; la fotografía del docente y la cuenta bancaria en JPG o PNG.
+              Máximo 10 MB por archivo.
             </div>
 
             <div class="doc-lista">
               <div v-for="documento in documentosRequeridos" :key="documento.tipo" class="doc-item"
                 :class="{ 'doc-completo': archivosExistentes[documento.tipo] || archivosNuevos[documento.tipo] }">
                 <div class="doc-info">
-                  <div class="doc-icono">
+                  <div class="doc-icono" v-if="!(documento.tipo === 'foto' && fotoUrl)">
                     <i :class="'bi ' + documento.icon"></i>
+                  </div>
+                  <div v-if="documento.tipo === 'foto'" class="doc-foto-preview">
+                    <img v-if="fotoUrl" :src="fotoUrl" alt="Fotografía del docente">
+                    <span v-else-if="fotoCargando" class="spinner-border spinner-border-sm"></span>
+                    <i v-else class="bi bi-person-fill"></i>
                   </div>
                   <div class="flex-grow-1">
                     <div class="doc-titulo">

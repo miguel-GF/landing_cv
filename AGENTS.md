@@ -52,10 +52,15 @@ Archivos que consumen el API:
 6. El admin también puede generar/restablecer contraseñas para entregarlas
    personalmente a docentes existentes.
 
-### Documentos obligatorios (9)
+### Documentos obligatorios (10)
 
-`cv`, `planeacion_academica`, `ine`, `curp`, `domicilio`,
+`foto`, `cv`, `planeacion_academica`, `ine`, `curp`, `domicilio`,
 `situacion_fiscal`, `acta_nacimiento`, `cedula_profesional`, `cuenta_bancaria`.
+
+- `foto` es la fotografía del docente (JPG/PNG). Se guarda como un documento
+  más en `curriculum_docentes_archivos`, sin tablas ni columnas nuevas.
+- El admin ve esa foto como avatar en `ver-curriculums.html` y puede abrirla
+  en grande en un modal.
 
 ### Reglas importantes
 
@@ -133,7 +138,7 @@ C:\laragon\www\school-control\database\sql\
 |---|---|
 | `curriculum_fusion_preview.sql` | Diagnóstico de duplicados. No modifica nada |
 | `curriculum_fusion_duplicados.sql` | Fusiona por celular y marca duplicados como `Baja` |
-| `curriculum_cerrar_todos.sql` | Cierra solo los CV con los 9 documentos |
+| `curriculum_cerrar_todos.sql` | Cierra solo los CV con los 10 documentos |
 | `curriculum_agregar_campos.sql` | Agrega columnas nuevas si no existen |
 
 Notas:
@@ -158,6 +163,9 @@ Fecha de referencia: **2026-11-24**
   - Cerrar/reabrir CV para admin.
   - Migración de columnas nuevas.
   - Endpoints probados por HTTP.
+  - Documento obligatorio `foto` (JPG/PNG) en la misma tabla de archivos.
+  - `listarCVS` devuelve `foto` y `tiene_foto` para el avatar del admin.
+  - El cierre del CV también exige la fotografía.
 - Frontend:
   - `js/main.js` reescrito para correo + contraseña + token.
   - Pantallas de correo, contraseña y “sin contraseña” en `index.html`.
@@ -166,6 +174,8 @@ Fecha de referencia: **2026-11-24**
   - Se quitó la pantalla de CV cerrado del docente.
   - Pantalla admin con botones de contraseña, cerrar y reabrir.
   - Modales admin de contraseña y de documentos faltantes.
+  - Subida de fotografía del docente con vista previa y avance.
+  - Avatar de la foto en el listado admin y modal para verla en grande.
 - Pruebas en navegador:
   - correo nuevo → contraseña → copiar → formulario,
   - correo existente → contraseña incorrecta → error,
