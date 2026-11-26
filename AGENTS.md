@@ -175,6 +175,8 @@ Fecha de referencia: **2026-11-24**
   - Pantalla admin con botones de contraseña, cerrar y reabrir.
   - Modales admin de contraseña y de documentos faltantes.
   - Subida de fotografía del docente con vista previa y avance.
+  - Fotografía al inicio de Datos personales con recorte cuadrado antes de
+    guardar (Cropper.js local, sin CDN).
   - Avatar de la foto en el listado admin y modal para verla en grande.
   - Dos estados en admin: global (`Activo` / `Baja`) y expediente
     (`Abierto` / `Cerrado`), más el `%` real de avance del docente.

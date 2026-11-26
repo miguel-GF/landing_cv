@@ -150,6 +150,11 @@ const MAPA_SECCIONES = {
   Documentos: "seccion-documentos",
 };
 
+// La fotografía se captura en Datos personales, no en la lista de documentos.
+const DOCUMENTOS_FORMULARIO = DOCUMENTOS_REQUERIDOS.filter(
+  (documento) => documento.tipo !== "foto"
+);
+
 const crearFormularioInicial = () => ({
   nombre: "",
   fechaNacimiento: "",
@@ -226,11 +231,14 @@ createApp({
     const archivosExistentes = reactive({});
     const fotoUrl = ref("");
     const fotoCargando = ref(false);
+    const fotoPorRecortar = ref("");
     let fotoArchivoIdActual = null;
 
     let modalPasswordNueva = null;
     let modalError = null;
     let modalExito = null;
+    let modalCropFoto = null;
+    let cropperFoto = null;
 
     DOCUMENTOS_REQUERIDOS.forEach((documento) => {
       descripciones[documento.tipo] = "";
@@ -290,7 +298,7 @@ createApp({
         items.push({
           clave: `documento-${documento.tipo}`,
           label: documento.label,
-          grupo: "Documentos",
+          grupo: documento.tipo === "foto" ? "Datos personales" : "Documentos",
           completo: Boolean(
             archivosExistentes[documento.tipo] || archivosNuevos[documento.tipo]
           ),
@@ -350,6 +358,7 @@ createApp({
         descripciones[documento.tipo] = "";
       });
       limpiarFotoUrl();
+      fotoPorRecortar.value = "";
       guardadoEn.value = "";
       mensajeInfo.value = "";
       mensajeError.value = "";
@@ -832,6 +841,97 @@ createApp({
       event.target.value = formatearCelular(formulario.celular);
     };
 
+    const abrirRecorte = (archivo) => {
+      const lector = new FileReader();
+
+      lector.onload = () => {
+        fotoPorRecortar.value = String(lector.result || "");
+        if (modalCropFoto) modalCropFoto.show();
+      };
+
+      lector.onerror = () => {
+        mensajeError.value = "No se pudo leer la imagen seleccionada. Intenta con otra.";
+        if (modalError) modalError.show();
+      };
+
+      lector.readAsDataURL(archivo);
+    };
+
+    const iniciarCropper = () => {
+      const imagen = document.getElementById("imagenCrop");
+      if (!imagen) return;
+
+      if (cropperFoto) {
+        cropperFoto.destroy();
+        cropperFoto = null;
+      }
+
+      cropperFoto = new Cropper(imagen, {
+        aspectRatio: 1,
+        viewMode: 1,
+        dragMode: "move",
+        autoCropArea: 1,
+        background: false,
+        guides: true,
+        center: true,
+        responsive: true,
+        restore: false,
+        checkOrientation: true,
+      });
+    };
+
+    const destruirCropper = () => {
+      if (cropperFoto) {
+        cropperFoto.destroy();
+        cropperFoto = null;
+      }
+
+      fotoPorRecortar.value = "";
+
+      const input = document.getElementById("archivo_foto");
+      if (input) input.value = "";
+    };
+
+    const cancelarRecorte = () => {
+      if (modalCropFoto) modalCropFoto.hide();
+    };
+
+    const confirmarRecorte = () => {
+      if (!cropperFoto) return;
+
+      const canvas = cropperFoto.getCroppedCanvas({
+        width: 800,
+        height: 800,
+        fillColor: "#ffffff",
+      });
+
+      if (!canvas) {
+        mensajeError.value =
+          "No se pudo recortar la fotografía. Intenta con otra imagen.";
+        if (modalError) modalError.show();
+        return;
+      }
+
+      canvas.toBlob(
+        (blob) => {
+          if (!blob) {
+            mensajeError.value = "No se pudo generar la fotografía recortada.";
+            if (modalError) modalError.show();
+            return;
+          }
+
+          archivosNuevos["foto"] = new File([blob], "foto.jpg", {
+            type: "image/jpeg",
+          });
+          actualizarVistaFoto();
+
+          if (modalCropFoto) modalCropFoto.hide();
+        },
+        "image/jpeg",
+        0.9
+      );
+    };
+
     const onArchivoChange = (tipo, event) => {
       const documento = DOCUMENTOS_REQUERIDOS.find((item) => item.tipo === tipo);
       const archivo = event.target.files?.[0];
@@ -847,8 +947,6 @@ createApp({
         mensajeError.value = `El archivo de ${documento.label} debe ser ${documento.accept}.`;
         if (modalError) modalError.show();
         event.target.value = "";
-        delete archivosNuevos[tipo];
-        if (tipo === "foto") actualizarVistaFoto();
         return;
       }
 
@@ -856,14 +954,15 @@ createApp({
         mensajeError.value = "El archivo no debe pesar más de 10 MB.";
         if (modalError) modalError.show();
         event.target.value = "";
-        delete archivosNuevos[tipo];
-        if (tipo === "foto") actualizarVistaFoto();
+        return;
+      }
+
+      if (tipo === "foto") {
+        abrirRecorte(archivo);
         return;
       }
 
       archivosNuevos[tipo] = archivo;
-
-      if (tipo === "foto") actualizarVistaFoto();
     };
 
     const quitarArchivoNuevo = (tipo) => {
@@ -945,8 +1044,18 @@ createApp({
       );
       modalError = new bootstrap.Modal(document.getElementById("modalError"));
       modalExito = new bootstrap.Modal(document.getElementById("modalExito"));
+      modalCropFoto = new bootstrap.Modal(
+        document.getElementById("modalCropFoto"),
+        { backdrop: "static", keyboard: false }
+      );
 
-      ["modalPasswordNueva", "modalError", "modalExito"].forEach((id) => {
+      const elementoCrop = document.getElementById("modalCropFoto");
+      if (elementoCrop) {
+        elementoCrop.addEventListener("shown.bs.modal", iniciarCropper);
+        elementoCrop.addEventListener("hidden.bs.modal", destruirCropper);
+      }
+
+      ["modalPasswordNueva", "modalError", "modalExito", "modalCropFoto"].forEach((id) => {
         const elemento = document.getElementById(id);
         if (elemento) elemento.addEventListener("hidden.bs.modal", limpiarBackdrops);
       });
@@ -975,11 +1084,13 @@ createApp({
       archivosExistentes,
       fotoUrl,
       fotoCargando,
+      fotoPorRecortar,
       erroresFormato,
       progreso,
       pasoActual,
       celularFormateado,
       documentosRequeridos: DOCUMENTOS_REQUERIDOS,
+      documentosFormulario: DOCUMENTOS_FORMULARIO,
       consultarCorreo,
       copiarPasswordNueva,
       continuarConPasswordNueva,
@@ -988,6 +1099,8 @@ createApp({
       onCelularFormularioInput,
       onArchivoChange,
       quitarArchivoNuevo,
+      confirmarRecorte,
+      cancelarRecorte,
       descargarExistente,
       volverAlInicio,
       irASeccion,

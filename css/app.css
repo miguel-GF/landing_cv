@@ -517,25 +517,85 @@ body {
 /* ============================================================
    Fotografía del docente
    ============================================================ */
-.doc-foto-preview {
-  display: flex;
-  flex: 0 0 auto;
-  align-items: center;
-  justify-content: center;
-  width: 48px;
-  height: 60px;
-  overflow: hidden;
+.foto-perfil-card {
+  padding: 0.9rem;
   border: 1px solid #e5e7eb;
-  border-radius: 0.6rem;
-  background: #eef2ff;
-  color: #151751;
-  font-size: 1.4rem;
+  border-radius: 1rem;
+  background: #fafbff;
+  text-align: center;
 }
 
-.doc-foto-preview img {
+.foto-perfil-card.foto-perfil-completa {
+  border-color: #a7f3d0;
+  background: #f0fdf4;
+}
+
+.foto-perfil-marco {
+  position: relative;
+  width: 100%;
+  max-width: 180px;
+  height: 180px;
+  margin: 0 auto;
+  overflow: hidden;
+  border: 2px dashed #cbd5e1;
+  border-radius: 0.9rem;
+  background: #eef2ff;
+  color: #94a3b8;
+}
+
+.foto-perfil-completa .foto-perfil-marco {
+  border-style: solid;
+  border-color: #34d399;
+}
+
+.foto-perfil-marco img {
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+.foto-perfil-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  color: #94a3b8;
+  font-size: 3rem;
+}
+
+.foto-perfil-cargando {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.72);
+}
+
+.foto-perfil-texto {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  margin-top: 0.55rem;
+  font-size: 0.78rem;
+}
+
+.foto-perfil-texto small {
+  color: #6b7280;
+}
+
+.crop-contenedor {
+  max-height: 58vh;
+  overflow: hidden;
+  border-radius: 0.75rem;
+  background: #f1f5f9;
+}
+
+.crop-contenedor img {
+  display: block;
+  max-width: 100%;
 }
 
 .admin-avatar {

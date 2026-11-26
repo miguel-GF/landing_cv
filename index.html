@@ -11,6 +11,7 @@
   <link href="bootstrap/css/bootstrap.min.css" rel="stylesheet"
     integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
   <link href="css/app.css" rel="stylesheet">
+  <link href="css/cropper.min.css" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
 </head>
 
@@ -246,14 +247,60 @@
             </div>
 
             <div class="row g-3 mt-1">
-              <div class="col-12 col-md-8">
-                <label for="nombre" class="form-label">Nombre del Docente *</label>
-                <input type="text" class="form-control" id="nombre" placeholder="Nombre completo"
-                  v-model="formulario.nombre" maxlength="220">
+              <div class="col-12 col-md-4 col-lg-3">
+                <div class="foto-perfil-card"
+                  :class="{ 'foto-perfil-completa': archivosExistentes.foto || archivosNuevos.foto }">
+                  <div class="foto-perfil-marco">
+                    <img v-if="fotoUrl" :src="fotoUrl" alt="Fotografía del docente">
+                    <div v-else class="foto-perfil-placeholder">
+                      <i class="bi bi-person-fill"></i>
+                    </div>
+                    <span v-if="fotoCargando" class="foto-perfil-cargando">
+                      <span class="spinner-border spinner-border-sm"></span>
+                    </span>
+                  </div>
+
+                  <input type="file" id="archivo_foto" class="d-none" accept=".jpg,.jpeg,.png"
+                    @change="e => onArchivoChange('foto', e)">
+
+                  <label for="archivo_foto" class="btn btn-sm w-100 mt-2"
+                    :class="archivosExistentes.foto || archivosNuevos.foto ? 'btn-outline-primary' : 'btn-primary'">
+                    <i class="bi bi-camera me-1"></i>
+                    {{ archivosExistentes.foto || archivosNuevos.foto ? 'Cambiar foto' : 'Subir foto' }}
+                  </label>
+                  <button v-if="archivosNuevos.foto" type="button" class="btn btn-link btn-sm w-100 py-0"
+                    @click="quitarArchivoNuevo('foto')">
+                    Quitar selección
+                  </button>
+
+                  <div class="foto-perfil-texto">
+                    <span v-if="archivosExistentes.foto || archivosNuevos.foto" class="text-success fw-bold">
+                      <i class="bi bi-check-circle-fill me-1"></i>Cargada
+                    </span>
+                    <span v-else class="text-danger fw-bold">Obligatoria</span>
+                    <small>JPG o PNG · máx. 10 MB</small>
+                  </div>
+                </div>
               </div>
-              <div class="col-12 col-md-4">
-                <label for="fecha_nacimiento" class="form-label">Fecha de Nacimiento *</label>
-                <input type="date" class="form-control" id="fecha_nacimiento" v-model="formulario.fechaNacimiento">
+
+              <div class="col-12 col-md-8 col-lg-9">
+                <div class="row g-3">
+                  <div class="col-12 col-lg-8">
+                    <label for="nombre" class="form-label">Nombre del Docente *</label>
+                    <input type="text" class="form-control" id="nombre" placeholder="Nombre completo"
+                      v-model="formulario.nombre" maxlength="220">
+                  </div>
+                  <div class="col-12 col-lg-4">
+                    <label for="fecha_nacimiento" class="form-label">Fecha de Nacimiento *</label>
+                    <input type="date" class="form-control" id="fecha_nacimiento" v-model="formulario.fechaNacimiento">
+                  </div>
+                </div>
+
+                <div class="alert alert-light border small mt-3 mb-0">
+                  <i class="bi bi-camera text-primary me-1"></i>
+                  Tu fotografía aparecerá en tu expediente y en el panel del administrador.
+                  Puedes arrastrarla y ajustar el recorte antes de guardarla.
+                </div>
               </div>
             </div>
 
@@ -559,21 +606,15 @@
             <div class="alert alert-warning small mt-3">
               <i class="bi bi-exclamation-triangle me-2"></i>
               Todos los documentos son obligatorios para completar tu expediente.
-              Formatos permitidos: PDF; la fotografía del docente y la cuenta bancaria en JPG o PNG.
-              Máximo 10 MB por archivo.
+              Formatos permitidos: PDF; la cuenta bancaria en JPG o PNG. Máximo 10 MB por archivo.
             </div>
 
             <div class="doc-lista">
-              <div v-for="documento in documentosRequeridos" :key="documento.tipo" class="doc-item"
+              <div v-for="documento in documentosFormulario" :key="documento.tipo" class="doc-item"
                 :class="{ 'doc-completo': archivosExistentes[documento.tipo] || archivosNuevos[documento.tipo] }">
                 <div class="doc-info">
-                  <div class="doc-icono" v-if="!(documento.tipo === 'foto' && fotoUrl)">
+                  <div class="doc-icono">
                     <i :class="'bi ' + documento.icon"></i>
-                  </div>
-                  <div v-if="documento.tipo === 'foto'" class="doc-foto-preview">
-                    <img v-if="fotoUrl" :src="fotoUrl" alt="Fotografía del docente">
-                    <span v-else-if="fotoCargando" class="spinner-border spinner-border-sm"></span>
-                    <i v-else class="bi bi-person-fill"></i>
                   </div>
                   <div class="flex-grow-1">
                     <div class="doc-titulo">
@@ -761,6 +802,34 @@
       </div>
     </div>
 
+    <!-- MODAL RECORTE DE FOTOGRAFÍA -->
+    <div class="modal fade" id="modalCropFoto" tabindex="-1" aria-labelledby="cropFotoLabel" aria-hidden="true"
+      data-bs-backdrop="static" data-bs-keyboard="false">
+      <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content">
+          <div class="modal-header bg-dark text-white">
+            <h5 class="modal-title" id="cropFotoLabel">
+              <i class="bi bi-crop me-2"></i>Ajusta tu fotografía
+            </h5>
+          </div>
+          <div class="modal-body">
+            <p class="small text-muted mb-3">
+              Arrastra la imagen y usa el zoom para centrar tu rostro. Se guardará un recorte cuadrado.
+            </p>
+            <div class="crop-contenedor">
+              <img id="imagenCrop" :src="fotoPorRecortar" alt="Fotografía por recortar">
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" @click="cancelarRecorte">Cancelar</button>
+            <button type="button" class="btn btn-primary" @click="confirmarRecorte">
+              <i class="bi bi-check2 me-1"></i>Usar foto
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
   </div>
 
   <script src="bootstrap/js/bootstrap.bundle.min.js"
@@ -768,6 +837,7 @@
     crossorigin="anonymous"></script>
   <script src="js/vue3.js"></script>
   <script src="js/axios.min.js"></script>
+  <script src="js/cropper.min.js"></script>
   <script src="js/config.js"></script>
   <script src="js/main.js" type="module"></script>
 </body>
