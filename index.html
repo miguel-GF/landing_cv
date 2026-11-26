@@ -741,7 +741,8 @@
               Creamos tu expediente. Guarda esta contraseña, <strong>no se volverá a mostrar</strong>.
             </p>
             <div class="input-group input-group-lg mb-3">
-              <input type="text" class="form-control text-center fw-bold" :value="passwordNueva" readonly>
+              <input type="text" id="password_nueva_texto" class="form-control text-center fw-bold"
+                :value="passwordNueva" readonly>
             </div>
             <button type="button" class="btn btn-outline-primary w-100" @click="copiarPasswordNueva">
               <i class="bi" :class="passwordCopiada ? 'bi-check2-circle' : 'bi-clipboard'"></i>
@@ -749,6 +750,9 @@
             </button>
             <div v-if="passwordCopiada" class="alert alert-success mt-3 mb-0 small">
               Contraseña copiada. Presiona “Continuar”.
+            </div>
+            <div v-else-if="mensajeCopiar" class="alert alert-warning mt-3 mb-0 small">
+              <i class="bi bi-info-circle me-1"></i>{{ mensajeCopiar }}
             </div>
             <div v-else class="alert alert-warning mt-3 mb-0 small">
               Debes copiar la contraseña para continuar.

@@ -214,6 +214,7 @@ createApp({
     const passwordAcceso = ref("");
     const passwordNueva = ref("");
     const passwordCopiada = ref(false);
+    const mensajeCopiar = ref("");
 
     const buscando = ref(false);
     const guardando = ref(false);
@@ -374,6 +375,7 @@ createApp({
       passwordAcceso.value = "";
       passwordNueva.value = "";
       passwordCopiada.value = false;
+      mensajeCopiar.value = "";
       estadoCaptura.value = null;
     };
 
@@ -549,23 +551,39 @@ createApp({
 
     const copiarAlPortapapeles = async (valor) => {
       try {
-        if (navigator.clipboard && window.isSecureContext) {
+        if (navigator.clipboard?.writeText) {
           await navigator.clipboard.writeText(valor);
           return true;
         }
       } catch (error) {
-        // Intentar con el metodo alternativo.
+        // Continuar con el metodo alternativo.
       }
 
       try {
+        // Si hay un modal abierto, el textarea debe ir dentro para que el
+        // focus trap de Bootstrap no le quite la seleccion.
+        const modalAbierto = document.querySelector(".modal.show");
+        const contenedor = modalAbierto || document.body;
         const input = document.createElement("textarea");
+
         input.value = valor;
+        input.setAttribute("readonly", "");
         input.style.position = "fixed";
+        input.style.top = "0";
+        input.style.left = "0";
+        input.style.width = "1px";
+        input.style.height = "1px";
+        input.style.padding = "0";
+        input.style.border = "0";
         input.style.opacity = "0";
-        document.body.appendChild(input);
+
+        contenedor.appendChild(input);
+        input.focus();
         input.select();
+        input.setSelectionRange(0, input.value.length);
+
         const copiado = document.execCommand("copy");
-        document.body.removeChild(input);
+        contenedor.removeChild(input);
         return copiado;
       } catch (error) {
         return false;
@@ -601,6 +619,7 @@ createApp({
           curriculumId.value = data.curriculum?.curriculum_docente_id || null;
           passwordNueva.value = data.password || "";
           passwordCopiada.value = false;
+          mensajeCopiar.value = "";
           estadoCaptura.value = "nuevo";
           aplicarCurriculum(data.curriculum);
           if (modalPasswordNueva) modalPasswordNueva.show();
@@ -640,11 +659,22 @@ createApp({
       const copiado = await copiarAlPortapapeles(passwordNueva.value);
       passwordCopiada.value = copiado;
 
-      if (!copiado) {
-        mensajeError.value =
-          "No se pudo copiar automáticamente. Selecciona la contraseña y cópiala manualmente.";
-        if (modalError) modalError.show();
+      if (copiado) {
+        mensajeCopiar.value = "";
+        return;
       }
+
+      // Si el navegador bloquea el portapapeles, dejamos la contraseña
+      // seleccionada para que el docente solo presione Ctrl+C.
+      const input = document.getElementById("password_nueva_texto");
+      if (input) {
+        input.focus();
+        input.select();
+        input.setSelectionRange(0, input.value.length);
+      }
+
+      mensajeCopiar.value =
+        "No se pudo copiar automáticamente. La contraseña quedó seleccionada: presiona Ctrl+C (o Cmd+C) para copiarla.";
     };
 
     const continuarConPasswordNueva = () => {
@@ -654,6 +684,7 @@ createApp({
 
       passwordNueva.value = "";
       passwordCopiada.value = false;
+      mensajeCopiar.value = "";
       pantalla.value = "formulario";
       mensajeInfo.value =
         "Tu expediente fue creado. Captura tu información y guarda los cambios cuando lo necesites.";
@@ -1070,6 +1101,7 @@ createApp({
       passwordAcceso,
       passwordNueva,
       passwordCopiada,
+      mensajeCopiar,
       buscando,
       guardando,
       guardadoEn,

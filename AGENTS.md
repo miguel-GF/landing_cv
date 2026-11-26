@@ -268,4 +268,9 @@ bb08147 feat: busqueda, actualizacion, fusion y cierre de curriculums
   ```
 - El API y el frontend deben usar la misma URL configurada en `js/config.js`.
 - El token Bearer es estático; el `X-CV-Token` es por docente.
+- El sitio local corre en HTTP (`.test`), que no es contexto seguro: el copiado
+  de contraseñas usa `document.execCommand` con un textarea dentro del modal.
+  No mover ese textarea fuera del modal o el focus trap de Bootstrap rompe el
+  copiado. Si el navegador lo bloquea, la contraseña queda seleccionada para
+  copiar con Ctrl+C.
 - Si se reinicia MySQL/Laragon, validar que `school-control.test` responda.

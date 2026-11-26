@@ -269,23 +269,39 @@ const app = createApp({
 
     async copiarTexto(valor) {
       try {
-        if (navigator.clipboard && window.isSecureContext) {
+        if (navigator.clipboard?.writeText) {
           await navigator.clipboard.writeText(valor);
           return true;
         }
       } catch (error) {
-        // Intentar con el metodo alternativo.
+        // Continuar con el metodo alternativo.
       }
 
       try {
+        // El textarea debe quedar dentro del modal abierto para que el
+        // focus trap de Bootstrap no pierda la seleccion.
+        const modalAbierto = document.querySelector(".modal.show");
+        const contenedor = modalAbierto || document.body;
         const input = document.createElement("textarea");
+
         input.value = valor;
+        input.setAttribute("readonly", "");
         input.style.position = "fixed";
+        input.style.top = "0";
+        input.style.left = "0";
+        input.style.width = "1px";
+        input.style.height = "1px";
+        input.style.padding = "0";
+        input.style.border = "0";
         input.style.opacity = "0";
-        document.body.appendChild(input);
+
+        contenedor.appendChild(input);
+        input.focus();
         input.select();
+        input.setSelectionRange(0, input.value.length);
+
         const copiado = document.execCommand("copy");
-        document.body.removeChild(input);
+        contenedor.removeChild(input);
         return copiado;
       } catch (error) {
         return false;
