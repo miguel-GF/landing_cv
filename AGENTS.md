@@ -47,7 +47,8 @@ Archivos que consumen el API:
 3. Al validar correo + contraseña, el backend devuelve un token temporal y los
    datos del expediente.
 4. El docente ve su formulario con el porcentaje de avance y puede actualizar su
-   información cuando quiera.
+   información cuando quiera. Si el admin cerró el expediente, el docente puede
+   entrar y consultarlo, pero **solo en modo lectura**: no puede guardar cambios.
 5. El docente **no cierra** su CV. El cierre/finalización es una acción del admin.
 6. El admin también puede generar/restablecer contraseñas para entregarlas
    personalmente a docentes existentes.
@@ -69,6 +70,9 @@ Archivos que consumen el API:
 - El celular sigue siendo un dato del formulario, pero ya no es el identificador.
 - La contraseña se guarda hasheada. Nunca se devuelve después de crearla.
 - El token de acceso expira a las 8 horas. Si expira, se pide correo y contraseña.
+- Si el expediente está cerrado, el docente entra en modo lectura: ve el banner
+  de aviso y el botón de guardar queda bloqueado. La API rechaza el guardado
+  con `status: 423` aunque se intente por fuera del formulario.
 - Los endpoints de admin nunca deben devolver `password_hash`,
   `access_token_hash` ni `access_token_expira`.
 - Los registros en `Baja` se ignoran en las búsquedas.
@@ -166,6 +170,7 @@ Fecha de referencia: **2026-11-24**
   - Documento obligatorio `foto` (JPG/PNG) en la misma tabla de archivos.
   - `listarCVS` devuelve `foto` y `tiene_foto` para el avatar del admin.
   - El cierre del CV también exige la fotografía.
+  - El guardado del docente responde `423` si el expediente está cerrado.
 - Frontend:
   - `js/main.js` reescrito para correo + contraseña + token.
   - Pantallas de correo, contraseña y “sin contraseña” en `index.html`.
@@ -182,6 +187,8 @@ Fecha de referencia: **2026-11-24**
     (`Abierto` / `Cerrado`), más el `%` real de avance del docente.
   - Detalle del docente con tarjeta de foto, estados, folio, nacimiento
     (con edad) y celular; sin botones de acción en esa pantalla.
+  - Modo lectura cuando el expediente está cerrado: banner de aviso, campos
+    inactivos y botón “Guardar cambios” bloqueado.
 - Pruebas en navegador:
   - correo nuevo → contraseña → copiar → formulario,
   - correo existente → contraseña incorrecta → error,

@@ -219,6 +219,7 @@ createApp({
     const buscando = ref(false);
     const guardando = ref(false);
     const guardadoEn = ref("");
+    const expedienteCerrado = ref(false);
 
     const mensajeInfo = ref("");
     const mensajeError = ref("");
@@ -377,12 +378,20 @@ createApp({
       passwordCopiada.value = false;
       mensajeCopiar.value = "";
       estadoCaptura.value = null;
+      expedienteCerrado.value = false;
     };
 
     const aplicarCurriculum = (curriculum) => {
       if (!curriculum) return;
 
       curriculumId.value = curriculum.curriculum_docente_id;
+
+      const estadoExpediente = texto(curriculum.estado_expediente);
+
+      expedienteCerrado.value =
+        estadoExpediente === "Cerrado" ||
+        texto(curriculum.status).trim().toLowerCase() === "completado" ||
+        Boolean(curriculum.finalizado_fecha);
 
       asignarFormulario({
         nombre: texto(curriculum.nombre),
@@ -809,6 +818,13 @@ createApp({
     };
 
     const guardarAvance = async () => {
+      if (expedienteCerrado.value) {
+        mensajeError.value =
+          "Tu expediente está cerrado. Puedes consultar tu información, pero no realizar cambios. Contacta a soporte para que lo reabran.";
+        if (modalError) modalError.show();
+        return false;
+      }
+
       if (!curriculumId.value || !tokenAcceso.value) {
         mensajeError.value =
           "Tu sesión expiró. Vuelve a ingresar con tu correo y contraseña.";
@@ -837,6 +853,14 @@ createApp({
             },
           }
         );
+
+        if (Number(data.status) === 423) {
+          expedienteCerrado.value = true;
+          throw new Error(
+            data.mensaje ||
+              "Tu expediente está cerrado. Contacta a soporte para que lo reabran."
+          );
+        }
 
         if (Number(data.status) !== 200) {
           throw new Error(data.mensaje || "No se pudieron guardar los cambios.");
@@ -1105,6 +1129,7 @@ createApp({
       buscando,
       guardando,
       guardadoEn,
+      expedienteCerrado,
       mensajeInfo,
       mensajeError,
       exitoTitulo,

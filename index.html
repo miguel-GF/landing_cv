@@ -229,12 +229,23 @@
         </button>
       </div>
 
+      <div v-if="expedienteCerrado" class="alert alert-warning d-flex align-items-start gap-2 shadow-sm"
+        role="alert">
+        <i class="bi bi-lock-fill fs-4"></i>
+        <div>
+          <strong>Tu expediente está cerrado.</strong>
+          Puedes consultar tu información, pero no realizar cambios.
+          Si necesitas actualizarla, contacta a soporte para que lo reabran.
+        </div>
+      </div>
+
       <div v-if="mensajeInfo" class="alert alert-info alert-dismissible fade show" role="alert">
         <i class="bi bi-info-circle me-2"></i>{{ mensajeInfo }}
         <button type="button" class="btn-close" @click="mensajeInfo = ''" aria-label="Cerrar"></button>
       </div>
 
-      <form @submit.prevent="guardarAvance" novalidate>
+      <form @submit.prevent="guardarAvance" novalidate
+        :class="{ 'formulario-cerrado': expedienteCerrado }">
         <!-- DATOS PERSONALES -->
         <section id="seccion-datos-personales" class="seccion-cv card border-0 shadow-sm mb-4">
           <div class="card-body p-4">
@@ -261,15 +272,15 @@
                   </div>
 
                   <input type="file" id="archivo_foto" class="d-none" accept=".jpg,.jpeg,.png"
-                    @change="e => onArchivoChange('foto', e)">
+                    :disabled="expedienteCerrado" @change="e => onArchivoChange('foto', e)">
 
-                  <label for="archivo_foto" class="btn btn-sm w-100 mt-2"
+                  <label v-if="!expedienteCerrado" for="archivo_foto" class="btn btn-sm w-100 mt-2"
                     :class="archivosExistentes.foto || archivosNuevos.foto ? 'btn-outline-primary' : 'btn-primary'">
                     <i class="bi bi-camera me-1"></i>
                     {{ archivosExistentes.foto || archivosNuevos.foto ? 'Cambiar foto' : 'Subir foto' }}
                   </label>
-                  <button v-if="archivosNuevos.foto" type="button" class="btn btn-link btn-sm w-100 py-0"
-                    @click="quitarArchivoNuevo('foto')">
+                  <button v-if="!expedienteCerrado && archivosNuevos.foto" type="button"
+                    class="btn btn-link btn-sm w-100 py-0" @click="quitarArchivoNuevo('foto')">
                     Quitar selección
                   </button>
 
@@ -642,7 +653,7 @@
                   </div>
                 </div>
 
-                <div class="doc-acciones">
+                <div class="doc-acciones" v-if="!expedienteCerrado">
                   <input type="file" class="form-control form-control-sm" :id="'archivo_' + documento.tipo"
                     :accept="documento.accept" @change="e => onArchivoChange(documento.tipo, e)">
                   <input v-if="documento.descripcionKey" type="text" class="form-control form-control-sm mt-2"
@@ -660,7 +671,10 @@
 
         <div class="acciones-cv">
           <div class="acciones-info">
-            <span v-if="guardadoEn">
+            <span v-if="expedienteCerrado">
+              <i class="bi bi-lock me-1"></i>Tu expediente está cerrado y no puede modificarse.
+            </span>
+            <span v-else-if="guardadoEn">
               <i class="bi bi-cloud-check me-1"></i>Último guardado: {{ guardadoEn }}
             </span>
             <span v-else>
@@ -668,10 +682,12 @@
             </span>
           </div>
           <div class="acciones-botones">
-            <button type="submit" class="btn btn-warning btn-lg fw-bold" :disabled="guardando">
+            <button type="submit" class="btn btn-lg fw-bold"
+              :class="expedienteCerrado ? 'btn-secondary' : 'btn-warning'"
+              :disabled="guardando || expedienteCerrado">
               <span v-if="guardando" class="spinner-border spinner-border-sm me-2"></span>
-              <i v-else class="bi bi-cloud-arrow-down me-2"></i>
-              Guardar cambios
+              <i v-else class="bi me-2" :class="expedienteCerrado ? 'bi-lock' : 'bi-cloud-arrow-down'"></i>
+              {{ expedienteCerrado ? 'Expediente cerrado' : 'Guardar cambios' }}
             </button>
           </div>
         </div>

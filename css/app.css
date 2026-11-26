@@ -598,6 +598,22 @@ body {
   max-width: 100%;
 }
 
+.formulario-cerrado .form-control,
+.formulario-cerrado .form-select {
+  background-color: #f1f5f9;
+  color: #475569;
+  pointer-events: none;
+}
+
+.formulario-cerrado .foto-perfil-card {
+  border-color: #cbd5e1;
+  background: #f8fafc;
+}
+
+.formulario-cerrado .doc-item {
+  background: #f8fafc;
+}
+
 .admin-avatar {
   display: inline-flex;
   flex: 0 0 auto;
