@@ -55,20 +55,29 @@ app/Services/Actions/DocenteServiceAction.php
 - No se tocó `resources/js`, `resources/css`, `package.json` ni `vite`/`webpack`, así que **no hace falta `npm run build`**.
 - No se agregaron clases, namespaces ni dependencias nuevas, así que **no hace falta `composer dump-autoload`**. Si el proceso de despliegue ya ejecuta `composer install --optimize-autoloader`, es inofensivo, pero no es obligatorio.
 
-### 2.3 Migraciones
-Esta liberación **no agrega migraciones nuevas** (la foto usa la tabla existente de archivos).
+### 2.3 Columnas de base de datos (SQL crudo, sin migraciones)
+No se usarán migraciones de Laravel. El script está en el repo backend:
 
-Solo si producción **todavía no tiene** el flujo anterior de correo + contraseña, ejecutar:
+```
+school-control/database/sql/curriculum_password_y_estados.sql
+```
+
+Ejecutarlo en la base de datos de producción:
 ```bash
-php artisan migrate --force
+mysql -u USUARIO -p BASE_DE_DATOS < database/sql/curriculum_password_y_estados.sql
 ```
-Eso aplica:
-```
-2026_11_20_000000_add_finalizado_fecha_to_curriculum_docentes_table.php
-2026_11_20_000001_make_curriculum_docentes_fields_nullable.php
-2026_11_24_000000_add_password_access_to_curriculum_docentes_table.php
-```
-Si producción ya tiene `password_hash`, `access_token_hash`, `access_token_expira` y `finalizado_fecha`, **omitir este paso**.
+
+Es **idempotente**: se puede ejecutar varias veces. Agrega solo lo que falte:
+- `finalizado_fecha`
+- `password_hash`
+- `access_token_hash`
+- `access_token_expira`
+- `correo_institucional`, `comentarios` y `descripcion` (compatibilidad)
+- `ruta` en `curriculum_docentes_archivos`
+- Deja en `NULL` los campos que permiten avances parciales (`numero_celular`, nombre, nacimiento, domicilio, etc.).
+- Crea el índice `idx_curriculum_correo_institucional` si no existe.
+
+No borra datos. Si ya se ejecutó el anterior `curriculum_agregar_campos.sql`, este script solo completa lo que falte.
 
 ### 2.4 Cachés y OPcache
 Después de subir los archivos:
@@ -145,7 +154,7 @@ Los archivos `js/*.js` y `css/*.css` se referencian sin versión. Después de su
 
 ### Backend
 - [ ] Subir los 4 archivos PHP.
-- [ ] Ejecutar `php artisan migrate --force` **solo si falta la migración de acceso**.
+- [ ] Ejecutar el SQL crudo `database/sql/curriculum_password_y_estados.sql` en producción (no migraciones).
 - [ ] Ejecutar `php artisan optimize:clear`.
 - [ ] Reconstruir cachés (si aplica).
 - [ ] Reiniciar PHP-FPM/Apache (si OPcache no valida timestamps).
@@ -185,4 +194,4 @@ git revert a449592 722615a 0285376
 # Frontend
 git revert bfc59db 24f00a4 1a20f02 516af33 36e31ad
 ```
-No hay migraciones nuevas que deshacer en esta liberación. Si se aplicó la migración de acceso, no revertirla sin respaldo, porque contiene datos de contraseñas.
+No hay migraciones nuevas que deshacer en esta liberación. El SQL crudo solo agrega columnas e índice y no borra datos; si se aplicó, no es necesario revertirlo para volver atrás el código.
