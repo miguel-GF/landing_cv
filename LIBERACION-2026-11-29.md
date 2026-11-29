@@ -55,29 +55,23 @@ app/Services/Actions/DocenteServiceAction.php
 - No se tocó `resources/js`, `resources/css`, `package.json` ni `vite`/`webpack`, así que **no hace falta `npm run build`**.
 - No se agregaron clases, namespaces ni dependencias nuevas, así que **no hace falta `composer dump-autoload`**. Si el proceso de despliegue ya ejecuta `composer install --optimize-autoloader`, es inofensivo, pero no es obligatorio.
 
-### 2.3 Columnas de base de datos (SQL crudo, sin migraciones)
-No se usarán migraciones de Laravel. El script está en el repo backend:
+### 2.3 Columnas de base de datos (SQL directo, sin migraciones)
+No se usan migraciones de Laravel. El script está en el repo backend:
 
 ```
 school-control/database/sql/curriculum_password_y_estados.sql
 ```
 
-Ejecutarlo en la base de datos de producción:
-```bash
-mysql -u USUARIO -p BASE_DE_DATOS < database/sql/curriculum_password_y_estados.sql
-```
+Abre el archivo y ejecútalo directamente en el cliente SQL al que ya estás conectado. **No configura IP, usuario ni base de datos.**
 
-Es **idempotente**: se puede ejecutar varias veces. Agrega solo lo que falte:
+Agrega:
+- `password_hash`, `access_token_hash`, `access_token_expira`
 - `finalizado_fecha`
-- `password_hash`
-- `access_token_hash`
-- `access_token_expira`
-- `correo_institucional`, `comentarios` y `descripcion` (compatibilidad)
 - `ruta` en `curriculum_docentes_archivos`
 - Deja en `NULL` los campos que permiten avances parciales (`numero_celular`, nombre, nacimiento, domicilio, etc.).
-- Crea el índice `idx_curriculum_correo_institucional` si no existe.
+- Crea el índice `idx_curriculum_correo_institucional`.
 
-No borra datos. Si ya se ejecutó el anterior `curriculum_agregar_campos.sql`, este script solo completa lo que falte.
+MySQL no soporta `ADD COLUMN IF NOT EXISTS`: si alguna columna ya existe, devuelve el error **1060** y si el índice ya existe, el **1061**. Puedes ignorar esos errores y continuar con la siguiente instrucción. La sección de `MODIFY COLUMN` sí se puede repetir sin problema.
 
 ### 2.4 Cachés y OPcache
 Después de subir los archivos:
@@ -154,7 +148,7 @@ Los archivos `js/*.js` y `css/*.css` se referencian sin versión. Después de su
 
 ### Backend
 - [ ] Subir los 4 archivos PHP.
-- [ ] Ejecutar el SQL crudo `database/sql/curriculum_password_y_estados.sql` en producción (no migraciones).
+- [ ] Ejecutar directamente `database/sql/curriculum_password_y_estados.sql` en la base de datos (sin IP, usuario ni migraciones). Ignorar errores 1060/1061 si la columna o el índice ya existen.
 - [ ] Ejecutar `php artisan optimize:clear`.
 - [ ] Reconstruir cachés (si aplica).
 - [ ] Reiniciar PHP-FPM/Apache (si OPcache no valida timestamps).
