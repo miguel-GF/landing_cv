@@ -73,6 +73,63 @@ Agrega:
 
 MySQL no soporta `ADD COLUMN IF NOT EXISTS`: si alguna columna ya existe, devuelve el error **1060** y si el índice ya existe, el **1061**. Puedes ignorar esos errores y continuar con la siguiente instrucción. La sección de `MODIFY COLUMN` sí se puede repetir sin problema.
 
+#### SQL para copiar y pegar
+
+```sql
+-- 1. Acceso del docente
+ALTER TABLE curriculum_docentes
+  ADD COLUMN password_hash VARCHAR(255) NULL;
+
+ALTER TABLE curriculum_docentes
+  ADD COLUMN access_token_hash VARCHAR(64) NULL;
+
+ALTER TABLE curriculum_docentes
+  ADD COLUMN access_token_expira TIMESTAMP NULL;
+
+-- 2. Cierre del expediente
+ALTER TABLE curriculum_docentes
+  ADD COLUMN finalizado_fecha TIMESTAMP NULL;
+
+-- 3. Ruta física de archivos (foto y documentos)
+ALTER TABLE curriculum_docentes_archivos
+  ADD COLUMN ruta VARCHAR(200) NULL;
+
+-- 4. Permitir guardados parciales (se puede repetir sin problema)
+ALTER TABLE curriculum_docentes
+  MODIFY COLUMN numero_celular VARCHAR(20) NULL,
+  MODIFY COLUMN nombre VARCHAR(220) NULL,
+  MODIFY COLUMN fecha_nacimiento DATE NULL,
+  MODIFY COLUMN ciudad VARCHAR(30) NULL,
+  MODIFY COLUMN estado VARCHAR(30) NULL,
+  MODIFY COLUMN pais VARCHAR(30) NULL,
+  MODIFY COLUMN estado_civil VARCHAR(15) NULL,
+  MODIFY COLUMN genero VARCHAR(20) NULL,
+  MODIFY COLUMN correo_electronico VARCHAR(150) NULL,
+  MODIFY COLUMN domicilio_calle TEXT NULL,
+  MODIFY COLUMN domicilio_no_exterior VARCHAR(10) NULL,
+  MODIFY COLUMN domicilio_colonia VARCHAR(40) NULL,
+  MODIFY COLUMN domicilio_ciudad VARCHAR(40) NULL,
+  MODIFY COLUMN domicilio_estado VARCHAR(40) NULL,
+  MODIFY COLUMN domicilio_codigo_postal VARCHAR(5) NULL;
+
+-- 5. Índice para buscar por correo institucional
+ALTER TABLE curriculum_docentes
+  ADD INDEX idx_curriculum_correo_institucional (correo_institucional);
+
+-- 6. Verificación
+SHOW COLUMNS FROM curriculum_docentes
+  WHERE Field IN (
+    'finalizado_fecha', 'password_hash', 'access_token_hash',
+    'access_token_expira', 'numero_celular', 'correo_institucional'
+  );
+
+SHOW COLUMNS FROM curriculum_docentes_archivos
+  WHERE Field IN ('ruta');
+
+SHOW INDEX FROM curriculum_docentes
+  WHERE Key_name = 'idx_curriculum_correo_institucional';
+```
+
 ### 2.4 Cachés y OPcache
 Después de subir los archivos:
 ```bash
