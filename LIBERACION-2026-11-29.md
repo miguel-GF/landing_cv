@@ -64,37 +64,46 @@ school-control/database/sql/curriculum_password_y_estados.sql
 
 Abre el archivo y ejecútalo directamente en el cliente SQL al que ya estás conectado. **No configura IP, usuario ni base de datos.**
 
-Agrega:
+Agrega solo lo que falte:
 - `password_hash`, `access_token_hash`, `access_token_expira`
 - `finalizado_fecha`
 - `ruta` en `curriculum_docentes_archivos`
+- Compatibilidad: `correo_institucional`, `comentarios` y `descripcion`
 - Deja en `NULL` los campos que permiten avances parciales (`numero_celular`, nombre, nacimiento, domicilio, etc.).
 - Crea el índice `idx_curriculum_correo_institucional`.
 
-MySQL no soporta `ADD COLUMN IF NOT EXISTS`: si alguna columna ya existe, devuelve el error **1060** y si el índice ya existe, el **1061**. Puedes ignorar esos errores y continuar con la siguiente instrucción. La sección de `MODIFY COLUMN` sí se puede repetir sin problema.
+MySQL no soporta `ADD COLUMN IF NOT EXISTS`. El script usa un procedimiento que **ignora los errores 1060 (columna duplicada) y 1061 (índice duplicado)**, así que se puede ejecutar completo aunque ya existan columnas.
 
 #### SQL para copiar y pegar
 
 ```sql
--- 1. Acceso del docente
-ALTER TABLE curriculum_docentes
-  ADD COLUMN password_hash VARCHAR(255) NULL;
+DROP PROCEDURE IF EXISTS cv_agregar_columnas;
 
-ALTER TABLE curriculum_docentes
-  ADD COLUMN access_token_hash VARCHAR(64) NULL;
+DELIMITER $$
+CREATE PROCEDURE cv_agregar_columnas()
+BEGIN
+  DECLARE CONTINUE HANDLER FOR 1060 BEGIN END;
+  DECLARE CONTINUE HANDLER FOR 1061 BEGIN END;
 
-ALTER TABLE curriculum_docentes
-  ADD COLUMN access_token_expira TIMESTAMP NULL;
+  ALTER TABLE curriculum_docentes ADD COLUMN correo_institucional VARCHAR(150) NULL;
+  ALTER TABLE curriculum_docentes ADD COLUMN comentarios TEXT NULL;
+  ALTER TABLE curriculum_docentes_archivos ADD COLUMN descripcion TEXT NULL;
 
--- 2. Cierre del expediente
-ALTER TABLE curriculum_docentes
-  ADD COLUMN finalizado_fecha TIMESTAMP NULL;
+  ALTER TABLE curriculum_docentes ADD COLUMN password_hash VARCHAR(255) NULL;
+  ALTER TABLE curriculum_docentes ADD COLUMN access_token_hash VARCHAR(64) NULL;
+  ALTER TABLE curriculum_docentes ADD COLUMN access_token_expira TIMESTAMP NULL;
 
--- 3. Ruta física de archivos (foto y documentos)
-ALTER TABLE curriculum_docentes_archivos
-  ADD COLUMN ruta VARCHAR(200) NULL;
+  ALTER TABLE curriculum_docentes ADD COLUMN finalizado_fecha TIMESTAMP NULL;
 
--- 4. Permitir guardados parciales (se puede repetir sin problema)
+  ALTER TABLE curriculum_docentes_archivos ADD COLUMN ruta VARCHAR(200) NULL;
+
+  ALTER TABLE curriculum_docentes ADD INDEX idx_curriculum_correo_institucional (correo_institucional);
+END$$
+DELIMITER ;
+
+CALL cv_agregar_columnas();
+DROP PROCEDURE IF EXISTS cv_agregar_columnas;
+
 ALTER TABLE curriculum_docentes
   MODIFY COLUMN numero_celular VARCHAR(20) NULL,
   MODIFY COLUMN nombre VARCHAR(220) NULL,
@@ -112,11 +121,6 @@ ALTER TABLE curriculum_docentes
   MODIFY COLUMN domicilio_estado VARCHAR(40) NULL,
   MODIFY COLUMN domicilio_codigo_postal VARCHAR(5) NULL;
 
--- 5. Índice para buscar por correo institucional
-ALTER TABLE curriculum_docentes
-  ADD INDEX idx_curriculum_correo_institucional (correo_institucional);
-
--- 6. Verificación
 SHOW COLUMNS FROM curriculum_docentes
   WHERE Field IN (
     'finalizado_fecha', 'password_hash', 'access_token_hash',
@@ -124,7 +128,7 @@ SHOW COLUMNS FROM curriculum_docentes
   );
 
 SHOW COLUMNS FROM curriculum_docentes_archivos
-  WHERE Field IN ('ruta');
+  WHERE Field IN ('ruta', 'descripcion');
 
 SHOW INDEX FROM curriculum_docentes
   WHERE Key_name = 'idx_curriculum_correo_institucional';
