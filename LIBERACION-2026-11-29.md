@@ -172,6 +172,20 @@ tenga permisos de escritura para el usuario de PHP.
 `database/sql/curriculum_cerrar_todos.sql` solo se usa si se van a cerrar currículums de forma masiva.
 Ahora exige **10 documentos** (incluye `foto`). No ejecutarlo si no se va a usar.
 
+### 2.7 Reabrir expedientes cerrados sin foto
+Si había expedientes cerrados antes de que la foto fuera obligatoria, ejecuta:
+
+```
+school-control/database/sql/curriculum_reabrir_sin_foto.sql
+```
+
+Ese script:
+- Muestra una vista previa de los cerrados sin foto.
+- Los regresa a `Activo` y limpia `finalizado_fecha`.
+- No toca bajas, históricos ni expedientes que ya tienen foto.
+
+Así el docente puede entrar y subir su fotografía.
+
 ---
 
 ## 3. Despliegue del frontend (`ipes-curriculum`)
@@ -224,6 +238,7 @@ Los archivos `js/*.js` y `css/*.css` se referencian sin versión. Después de su
 ### Backend
 - [ ] Subir los 4 archivos PHP.
 - [ ] Ejecutar directamente `database/sql/curriculum_password_y_estados.sql` en la base de datos (sin IP, usuario ni migraciones). Ignorar errores 1060/1061 si la columna o el índice ya existen.
+- [ ] Si hay expedientes cerrados sin foto, ejecutar `database/sql/curriculum_reabrir_sin_foto.sql`.
 - [ ] Ejecutar `php artisan optimize:clear`.
 - [ ] Reconstruir cachés (si aplica).
 - [ ] Reiniciar PHP-FPM/Apache (si OPcache no valida timestamps).
