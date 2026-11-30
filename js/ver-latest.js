@@ -1,3 +1,5 @@
+// v2026-11-29 · búsqueda por nombre, folio y correo institucional
+console.info("ver-curriculums v2026-11-29");
 // 1. Configuración Global de Axios
 // Esto asegura que TODAS las peticiones lleven el token y apunten a tu servidor
 const { apiBaseUrl, bearerToken, sessionDurationMinutes } = window.IPES_CONFIG;

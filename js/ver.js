@@ -47,10 +47,24 @@ createApp({
     };
 
     const filtrarDocentes = () => {
-      const filtro = busqueda.value.toLowerCase();
-      docentesFiltrados.value = curriculums.value.filter((docente) =>
-        String(docente.nombre || "").toLowerCase().includes(filtro)
-      );
+      const normalizar = (valor) =>
+        String(valor ?? "")
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .toLowerCase()
+          .trim();
+
+      const filtro = normalizar(busqueda.value);
+
+      docentesFiltrados.value = curriculums.value.filter((docente) => {
+        if (!filtro) return true;
+
+        return [
+          docente.nombre,
+          docente.folio,
+          docente.correo_institucional,
+        ].some((campo) => normalizar(campo).includes(filtro));
+      });
     };
 
     const verDetalle = (id) => {
