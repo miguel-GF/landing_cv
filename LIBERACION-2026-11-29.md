@@ -173,16 +173,19 @@ tenga permisos de escritura para el usuario de PHP.
 Ahora exige **10 documentos** (incluye `foto`). No ejecutarlo si no se va a usar.
 
 ### 2.7 Reabrir expedientes cerrados sin foto
-Si había expedientes cerrados antes de que la foto fuera obligatoria, ejecuta:
+Si había expedientes cerrados antes de que la foto fuera obligatoria, hay dos scripts (solo contienen el `UPDATE`):
 
 ```
 school-control/database/sql/curriculum_reabrir_sin_foto.sql
+school-control/database/sql/curriculum_reabrir_sin_foto_estricto.sql
 ```
 
-Ese script:
-- Muestra una vista previa de los cerrados sin foto.
-- Los regresa a `Activo` y limpia `finalizado_fecha`.
-- No toca bajas, históricos ni expedientes que ya tienen foto.
+- `curriculum_reabrir_sin_foto.sql`: reabre **todos** los cerrados que no tienen foto activa.
+- `curriculum_reabrir_sin_foto_estricto.sql`: reabre **solo** los que ya tenían los otros 9 documentos; es decir, únicamente les falta la foto.
+
+Ambos:
+- Los regresan a `Activo` y limpian `finalizado_fecha`.
+- No tocan bajas, históricos ni expedientes que ya tienen foto.
 
 Así el docente puede entrar y subir su fotografía.
 
@@ -238,7 +241,7 @@ Los archivos `js/*.js` y `css/*.css` se referencian sin versión. Después de su
 ### Backend
 - [ ] Subir los 4 archivos PHP.
 - [ ] Ejecutar directamente `database/sql/curriculum_password_y_estados.sql` en la base de datos (sin IP, usuario ni migraciones). Ignorar errores 1060/1061 si la columna o el índice ya existen.
-- [ ] Si hay expedientes cerrados sin foto, ejecutar `database/sql/curriculum_reabrir_sin_foto.sql`.
+- [ ] Si hay expedientes cerrados sin foto, ejecutar `database/sql/curriculum_reabrir_sin_foto.sql` o `curriculum_reabrir_sin_foto_estricto.sql` según el caso.
 - [ ] Ejecutar `php artisan optimize:clear`.
 - [ ] Reconstruir cachés (si aplica).
 - [ ] Reiniciar PHP-FPM/Apache (si OPcache no valida timestamps).
