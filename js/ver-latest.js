@@ -176,6 +176,7 @@ const app = createApp({
       this.curriculums = [];
       this.curriculumsFiltrados = [];
       this.cargaInicial = false;
+      this.busqueda = "";
       this.login.user = "";
       this.login.password = "";
       this.errorLogin = mensaje;
@@ -222,9 +223,9 @@ const app = createApp({
      * Obtener la lista de currículums (Solo tras autenticarse)
      */
     async obtenerCurriculums() {
-      this.cargaInicial = false;
       try {
-        // Esta petición ya llevará el Bearer Token automáticamente
+        // Esta petición ya llevará el Bearer Token automáticamente.
+        // El API devuelve solo los que tienen historico = 0.
         const response = await axios.get("docente/cvs");
         const curriculumsOrdenados = [...(response.data.curriculums || [])].sort(
           (a, b) => {
@@ -244,7 +245,7 @@ const app = createApp({
         );
 
         this.curriculums = curriculumsOrdenados;
-        this.curriculumsFiltrados = curriculumsOrdenados;
+        this.filtrarDocentes();
       } catch (error) {
         console.error("Error al cargar datos:", error);
         alert("Error al obtener la información de la API.");
@@ -254,12 +255,26 @@ const app = createApp({
     },
 
     /**
-     * Filtro dinámico por nombre
+     * Filtro dinámico por nombre, folio o correo institucional.
      */
     filtrarDocentes() {
-      const query = this.busqueda.toLowerCase();
+      const normalizar = (valor) =>
+        String(valor ?? "")
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .toLowerCase()
+          .trim();
+
+      const query = normalizar(this.busqueda);
+
       this.curriculumsFiltrados = this.curriculums.filter((docente) => {
-        return String(docente.nombre || "").toLowerCase().includes(query);
+        if (!query) return true;
+
+        return [
+          docente.nombre,
+          docente.folio,
+          docente.correo_institucional,
+        ].some((campo) => normalizar(campo).includes(query));
       });
     },
 

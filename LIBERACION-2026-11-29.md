@@ -18,6 +18,8 @@ Documento de despliegue de la liberación que incluye: foto obligatoria del doce
 - El detalle del docente tiene tarjeta con foto, estados, folio, nacimiento (con edad) y celular, sin botones de acción.
 - Se corrigió el **copiado de contraseña** en el alta del CV y en el admin.
 - Si el expediente está **cerrado**, el docente entra en **modo lectura**: banner de aviso, campos inactivos y botón de guardar bloqueado. La API rechaza el guardado con `status: 423`.
+- El buscador del admin filtra por **nombre, folio o correo institucional**.
+- El listado muestra activos y bajas con `historico = 0`. Los expedientes que ya están en `Baja` se marcan con `historico = 1` para ocultarlos.
 
 ### Repositorios y commits
 
@@ -67,10 +69,12 @@ Abre el archivo y ejecútalo directamente en el cliente SQL al que ya estás con
 Agrega solo lo que falte:
 - `password_hash`, `access_token_hash`, `access_token_expira`
 - `finalizado_fecha`
+- `historico` (`0` = visible, `1` = histórico oculto del listado)
 - `ruta` en `curriculum_docentes_archivos`
 - Compatibilidad: `correo_institucional`, `comentarios` y `descripcion`
 - Deja en `NULL` los campos que permiten avances parciales (`numero_celular`, nombre, nacimiento, domicilio, etc.).
 - Crea el índice `idx_curriculum_correo_institucional`.
+- Marca con `historico = 1` los expedientes que **ya están en `Baja`**, para que no aparezcan.
 
 MySQL no soporta `ADD COLUMN IF NOT EXISTS`. El script usa un procedimiento que **ignora los errores 1060 (columna duplicada) y 1061 (índice duplicado)**, así que se puede ejecutar completo aunque ya existan columnas.
 
@@ -95,6 +99,8 @@ BEGIN
 
   ALTER TABLE curriculum_docentes ADD COLUMN finalizado_fecha TIMESTAMP NULL;
 
+  ALTER TABLE curriculum_docentes ADD COLUMN historico TINYINT(1) NOT NULL DEFAULT 0 COMMENT '1 = registro historico; no se muestra en el listado activo';
+
   ALTER TABLE curriculum_docentes_archivos ADD COLUMN ruta VARCHAR(200) NULL;
 
   ALTER TABLE curriculum_docentes ADD INDEX idx_curriculum_correo_institucional (correo_institucional);
@@ -103,6 +109,12 @@ DELIMITER ;
 
 CALL cv_agregar_columnas();
 DROP PROCEDURE IF EXISTS cv_agregar_columnas;
+
+-- Ocultar los expedientes que ya están de baja
+UPDATE curriculum_docentes
+SET historico = 1
+WHERE LOWER(COALESCE(status, '')) = 'baja'
+  AND COALESCE(historico, 0) = 0;
 
 ALTER TABLE curriculum_docentes
   MODIFY COLUMN numero_celular VARCHAR(20) NULL,
@@ -124,7 +136,7 @@ ALTER TABLE curriculum_docentes
 SHOW COLUMNS FROM curriculum_docentes
   WHERE Field IN (
     'finalizado_fecha', 'password_hash', 'access_token_hash',
-    'access_token_expira', 'numero_celular', 'correo_institucional'
+    'access_token_expira', 'numero_celular', 'correo_institucional', 'historico'
   );
 
 SHOW COLUMNS FROM curriculum_docentes_archivos
@@ -228,10 +240,12 @@ Los archivos `js/*.js` y `css/*.css` se referencian sin versión. Después de su
 1. **Docente nuevo:** correo nuevo → contraseña generada → copiar contraseña → recortar y subir foto → guardar → el % de avance sube.
 2. **Docente existente:** correo + contraseña → el formulario abre con su información y foto.
 3. **Admin:** el listado muestra avatar, estado global, estado del expediente y % de avance.
-4. **Detalle:** clic en “Ver documentos” → tarjeta con foto, estados, folio, nacimiento + edad y celular.
-5. **Cierre:** cerrar un CV completo → el docente puede entrar, pero ve el banner de “expediente cerrado”, el botón de guardar está bloqueado y la API responde `status: 423` si se intenta guardar.
-6. **Reapertura:** el admin reabre el CV → el docente puede volver a guardar.
-7. **Copiar contraseña:** tanto en el alta del docente como en el botón “Contraseña” del admin.
+4. **Buscador:** filtrar por nombre, folio y correo institucional.
+5. **Históricos:** los expedientes marcados con `historico = 1` no aparecen; los que están en `Baja` con `historico = 1` quedan ocultos.
+6. **Detalle:** clic en “Ver documentos” → tarjeta con foto, estados, folio, nacimiento + edad y celular.
+7. **Cierre:** cerrar un CV completo → el docente puede entrar, pero ve el banner de “expediente cerrado”, el botón de guardar está bloqueado y la API responde `status: 423` si se intenta guardar.
+8. **Reapertura:** el admin reabre el CV → el docente puede volver a guardar.
+9. **Copiar contraseña:** tanto en el alta del docente como en el botón “Contraseña” del admin.
 
 ---
 
