@@ -30,6 +30,7 @@ Documento de despliegue de la liberación que incluye: foto obligatoria del doce
 1a20f02 feat: foto en datos personales con recorte cuadrado
 24f00a4 fix: copiar contrasena dentro del modal para evitar el focus trap
 bfc59db feat: modo lectura para expediente cerrado en el formulario docente
+a747e09 feat: buscar curriculums por folio y correo institucional
 ```
 
 **Backend — `school-control`**
@@ -37,6 +38,7 @@ bfc59db feat: modo lectura para expediente cerrado en el formulario docente
 0285376 feat: agregar foto obligatoria del docente al curriculum
 722615a feat: estados y porcentaje de avance en listado y detalle de CV
 a449592 feat: bloquear guardado cuando el expediente esta cerrado
+baede21 feat: ocultar curriculums historicos y marcar bajas
 ```
 
 ---
