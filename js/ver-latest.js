@@ -135,9 +135,6 @@ const app = createApp({
       cargaInicial: false,
 
       // --- Acciones admin ---
-      docentePassword: null,
-      passwordGenerada: "",
-      passwordCopiada: false,
       faltantesAdmin: [],
       fotoAmpliada: null,
       fotoCargando: false,
@@ -282,94 +279,6 @@ const app = createApp({
 
     verDetalle(id) {
       window.location.href = `detalle-archivos.html?id=${id}`;
-    },
-
-    async copiarTexto(valor) {
-      try {
-        if (navigator.clipboard?.writeText) {
-          await navigator.clipboard.writeText(valor);
-          return true;
-        }
-      } catch (error) {
-        // Continuar con el metodo alternativo.
-      }
-
-      try {
-        // El textarea debe quedar dentro del modal abierto para que el
-        // focus trap de Bootstrap no pierda la seleccion.
-        const modalAbierto = document.querySelector(".modal.show");
-        const contenedor = modalAbierto || document.body;
-        const input = document.createElement("textarea");
-
-        input.value = valor;
-        input.setAttribute("readonly", "");
-        input.style.position = "fixed";
-        input.style.top = "0";
-        input.style.left = "0";
-        input.style.width = "1px";
-        input.style.height = "1px";
-        input.style.padding = "0";
-        input.style.border = "0";
-        input.style.opacity = "0";
-
-        contenedor.appendChild(input);
-        input.focus();
-        input.select();
-        input.setSelectionRange(0, input.value.length);
-
-        const copiado = document.execCommand("copy");
-        contenedor.removeChild(input);
-        return copiado;
-      } catch (error) {
-        return false;
-      }
-    },
-
-    async generarPassword(docente) {
-      const nombre = docente.nombre || docente.correo_institucional || "docente";
-      if (
-        !window.confirm(
-          `¿Generar una nueva contraseña para ${nombre}? La contraseña anterior dejará de funcionar.`
-        )
-      ) {
-        return;
-      }
-
-      try {
-        const response = await axios.post(
-          `docente/cv/${docente.curriculum_docente_id}/password`
-        );
-
-        if (Number(response.data.status) !== 200) {
-          throw new Error(response.data.mensaje || "No se pudo generar la contraseña.");
-        }
-
-        this.docentePassword = docente;
-        this.passwordGenerada = response.data.password;
-        this.passwordCopiada = false;
-        docente.tiene_password = true;
-
-        bootstrap.Modal.getOrCreateInstance(
-          document.getElementById("modalPasswordAdmin")
-        ).show();
-      } catch (error) {
-        alert(
-          error.response?.data?.mensaje ||
-            error.message ||
-            "No se pudo generar la contraseña."
-        );
-      }
-    },
-
-    async copiarPasswordAdmin() {
-      if (!this.passwordGenerada) return;
-
-      const copiado = await this.copiarTexto(this.passwordGenerada);
-      this.passwordCopiada = copiado;
-
-      if (!copiado) {
-        alert("No se pudo copiar automáticamente. Selecciona la contraseña y cópiala manualmente.");
-      }
     },
 
     async cerrarCV(docente) {

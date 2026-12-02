@@ -34,24 +34,27 @@ Archivos que consumen el API:
 
 ## 3. Flujo actual del docente
 
-> Este es el flujo nuevo que se está terminando de implementar. El identificador
-> ya NO es el celular: es el correo institucional.
+> Desde 2026-12-01 el inicio de sesión se valida contra la tabla `usuarios` del
+> sistema escolar. El identificador es el correo institucional, no el celular.
 
-1. El docente captura su correo institucional.
-2. El sistema consulta si el correo existe:
-   - **No existe:** crea el expediente, genera una contraseña de 12 caracteres
-     (mayúsculas, minúsculas y números), la muestra una sola vez y exige que el
-     docente haga clic en **Copiar contraseña** para continuar.
-   - **Existe con contraseña:** pide la contraseña.
-   - **Existe sin contraseña:** muestra aviso de contactar a soporte.
-3. Al validar correo + contraseña, el backend devuelve un token temporal y los
-   datos del expediente.
+1. El docente captura correo institucional y contraseña en una sola pantalla.
+2. `POST /docente/cv/acceder` busca en `usuarios` por correo (sin distinguir
+   mayúsculas ni espacios) con `tipo = 'Docente'` (`Constants::TIPO_USUARIO_DOCENTE`)
+   y `status = 'ACTIVO'`, y compara la contraseña de esa tabla.
+   - **No coincide** (correo inexistente, otro tipo de usuario, inactivo o
+     contraseña mala): `401` genérico. **No se crea nada.**
+   - **Coincide y no tiene expediente:** se crea en `curriculum_docentes` con su
+     correo y el nombre de `usuarios` (`estado: 'creado'`).
+   - **Coincide y ya tiene expediente:** se abre (`estado: 'ok'`).
+   - En ambos casos `curriculum_docentes.correo_institucional` queda **exactamente
+     igual** a `usuarios.correo` (se copia al crear y se sobrescribe al entrar).
+3. El backend devuelve un token temporal (`X-CV-Token`) y los datos del expediente.
 4. El docente ve su formulario con el porcentaje de avance y puede actualizar su
    información cuando quiera. Si el admin cerró el expediente, el docente puede
    entrar y consultarlo, pero **solo en modo lectura**: no puede guardar cambios.
 5. El docente **no cierra** su CV. El cierre/finalización es una acción del admin.
-6. El admin también puede generar/restablecer contraseñas para entregarlas
-   personalmente a docentes existentes.
+6. Las contraseñas se administran en el sistema escolar. El portal ya no genera
+   ni restablece contraseñas.
 
 ### Documentos obligatorios (10)
 
@@ -66,9 +69,18 @@ Archivos que consumen el API:
 ### Reglas importantes
 
 - El correo institucional es único a nivel aplicación. No se crean expedientes
-  nuevos si el correo ya existe.
+  nuevos si el correo ya existe, ni para correos que no sean de un docente en
+  `usuarios`.
+- El correo institucional **no se edita en la captura**: el campo está
+  deshabilitado, el frontend no lo envía y el backend lo descarta al actualizar
+  (`unset` en `guardarCV`), así que la columna nunca se toca desde el formulario.
 - El celular sigue siendo un dato del formulario, pero ya no es el identificador.
-- La contraseña se guarda hasheada. Nunca se devuelve después de crearla.
+- Las contraseñas de `usuarios` están en **texto plano** (así las usa el sistema
+  escolar); se comparan con `hash_equals`. No convertirlas a hash sin migrar
+  también el sistema escolar. Hay correos repetidos en `usuarios`: se acepta
+  cualquiera de los registros docentes activos cuya contraseña coincida.
+- Las columnas `curriculum_docentes.password_hash` del flujo anterior quedan sin
+  uso.
 - El token de acceso expira a las 8 horas. Si expira, se pide correo y contraseña.
 - Si el expediente está cerrado, el docente entra en modo lectura: ve el banner
   de aviso y el botón de guardar queda bloqueado. La API rechaza el guardado
@@ -83,15 +95,16 @@ Base: `http://school-control.test/api/v1`
 
 | Método | Endpoint | Uso |
 |---|---|---|
-| POST | `/docente/cv/correo` | Consulta o crea expediente por correo |
-| POST | `/docente/cv/acceder` | Valida correo + contraseña |
+| POST | `/docente/cv/acceder` | Valida correo + contraseña contra `usuarios`; crea el expediente si falta |
 | POST | `/docente/cv/{id}` | Guarda cambios. Requiere `X-CV-Token` |
-| POST | `/docente/cv/{id}/password` | Admin: genera/restablece contraseña |
 | POST | `/docente/cv/{id}/finalizar` | Admin: cierra el CV |
 | POST | `/docente/cv/{id}/reabrir` | Admin: reabre el CV |
 | GET | `/docente/cvs` | Admin: lista de currículums |
 | GET | `/docente/cv/{id}` | Detalle con documentos activos |
 | POST | `/docente/descargar/documento` | Descarga un documento |
+
+Las rutas con `{id}` solo aceptan números (`whereNumber`). Se eliminaron
+`POST /docente/cv/correo` y `POST /docente/cv/{id}/password` (2026-12-01).
 
 Endpoints legacy que siguen existiendo pero ya no usa el flujo nuevo:
 
@@ -153,17 +166,23 @@ Notas:
 
 ## 7. Estado actual del trabajo
 
-Fecha de referencia: **2026-11-24**
+Fecha de referencia: **2026-12-01**
 
 ### Terminado
 
+- Login contra `usuarios` (2026-12-01):
+  - `/docente/cv/acceder` valida contra `usuarios` (`tipo = 'Docente'`, `ACTIVO`) y
+    crea el expediente si el docente no tiene; correo desconocido → `401` sin crear nada.
+  - Se eliminaron `/docente/cv/correo`, `/docente/cv/{id}/password`, la generación
+    de contraseñas, el modal de copiar contraseña y el botón de contraseña del admin.
+  - `index.html` tiene una sola pantalla con correo + contraseña.
+  - El correo del CV se iguala a `usuarios.correo` en cada inicio de sesión y no
+    se puede editar en la captura (campo deshabilitado con candado).
+  - Probado por HTTP: correo inexistente, administrativo, contraseña mala → 401;
+    docente correcto crea el CV la 1a vez y reutiliza el mismo la 2a; intento de
+    cambiar el correo al guardar se ignora.
 - Backend:
-  - Búsqueda/creación por correo.
-  - Acceso con contraseña.
-  - Generación de contraseña de 12 caracteres.
-  - Hash de contraseña.
   - Token temporal `X-CV-Token`.
-  - Reset de contraseña para admin.
   - Cerrar/reabrir CV para admin.
   - Migración de columnas nuevas.
   - Endpoints probados por HTTP.
@@ -172,13 +191,9 @@ Fecha de referencia: **2026-11-24**
   - El cierre del CV también exige la fotografía.
   - El guardado del docente responde `423` si el expediente está cerrado.
 - Frontend:
-  - `js/main.js` reescrito para correo + contraseña + token.
-  - Pantallas de correo, contraseña y “sin contraseña” en `index.html`.
-  - Modal de contraseña nueva con botón de copiar.
   - Formulario editable con porcentaje.
   - Se quitó la pantalla de CV cerrado del docente.
-  - Pantalla admin con botones de contraseña, cerrar y reabrir.
-  - Modales admin de contraseña y de documentos faltantes.
+  - Pantalla admin con botones de cerrar y reabrir, y modal de documentos faltantes.
   - Subida de fotografía del docente con vista previa y avance.
   - Fotografía al inicio de Datos personales con recorte cuadrado antes de
     guardar (Cropper.js local, sin CDN).
@@ -189,13 +204,8 @@ Fecha de referencia: **2026-11-24**
     (con edad) y celular; sin botones de acción en esa pantalla.
   - Modo lectura cuando el expediente está cerrado: banner de aviso, campos
     inactivos y botón “Guardar cambios” bloqueado.
-- Pruebas en navegador:
-  - correo nuevo → contraseña → copiar → formulario,
-  - correo existente → contraseña incorrecta → error,
-  - correo existente → contraseña correcta → formulario,
+- Pruebas en navegador (flujo anterior, aún vigentes):
   - guardar cambios con `X-CV-Token`,
-  - correo existente sin contraseña → aviso de soporte,
-  - admin genera contraseña y la copia,
   - admin intenta cerrar CV incompleto y ve faltantes.
 - Codificación UTF-8 corregida en frontend y backend.
 - SQL de fusión y cierre.
@@ -203,7 +213,14 @@ Fecha de referencia: **2026-11-24**
 
 ### Pendiente / siguiente
 
-- Commit final de estos cambios.
+- Probar en navegador la nueva pantalla de inicio de sesión.
+- En producción: revisar que los `curriculum_docentes.correo_institucional`
+  existentes coincidan con `usuarios.correo`; si no, el docente entrará a un
+  expediente nuevo vacío en lugar del suyo.
+- Docentes con `tipo` vacío en `usuarios` (nivel 3) no pueden entrar hasta que
+  se les asigne `tipo = 'Docente'`.
+- `POST /docente/cv` (alta legacy sin token) sigue permitiendo crear expedientes
+  con cualquier correo; evaluar quitarlo.
 - Desplegar migraciones y SQL a producción.
 - Decidir si se limpian los datos demo locales (`curriculum_demo_cleanup.sql`).
 - La fusión histórica sigue siendo por celular, no por correo.
@@ -275,9 +292,4 @@ bb08147 feat: busqueda, actualizacion, fusion y cierre de curriculums
   ```
 - El API y el frontend deben usar la misma URL configurada en `js/config.js`.
 - El token Bearer es estático; el `X-CV-Token` es por docente.
-- El sitio local corre en HTTP (`.test`), que no es contexto seguro: el copiado
-  de contraseñas usa `document.execCommand` con un textarea dentro del modal.
-  No mover ese textarea fuera del modal o el focus trap de Bootstrap rompe el
-  copiado. Si el navegador lo bloquea, la contraseña queda seleccionada para
-  copiar con Ctrl+C.
 - Si se reinicia MySQL/Laragon, validar que `school-control.test` responda.

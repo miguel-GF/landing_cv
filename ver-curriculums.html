@@ -11,7 +11,7 @@
   <title>Ver Curriculums - IPES</title>
   <link href="bootstrap/css/bootstrap.min.css" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons/font/bootstrap-icons.css">
-  <link href="css/app.css?v=20261129" rel="stylesheet">
+  <link href="css/app.css?v=20261201" rel="stylesheet">
   <style>
     /* Estilo para oscurecer el fondo cuando el modal de login está activo */
     .login-overlay {
@@ -164,17 +164,12 @@
                 <p class="card-text text-muted small">
                   <strong>Folio:</strong> {{ docente.folio || 'N/A' }}<br>
                   <strong>Nacimiento:</strong> {{ docente.fecha_nacimiento || 'N/A' }}<br>
-                  <strong>Celular:</strong> {{ docente.numero_celular || 'N/A' }}<br>
-                  <strong>Contraseña:</strong> {{ docente.tiene_password ? 'Asignada' : 'Sin asignar' }}
+                  <strong>Celular:</strong> {{ docente.numero_celular || 'N/A' }}
                 </p>
                 <button @click="verDetalle(docente.curriculum_docente_id)" class="btn btn-outline-primary w-100 mt-2">
                   Ver documentos <i class="bi bi-folder2-open ms-1"></i>
                 </button>
                 <div class="d-flex gap-2 mt-2">
-                  <button type="button" class="btn btn-outline-secondary btn-sm flex-fill"
-                    @click="generarPassword(docente)" title="Generar o restablecer contraseña">
-                    <i class="bi bi-key me-1"></i>Contraseña
-                  </button>
                   <button v-if="docente.estado_expediente !== 'Cerrado'" type="button"
                     class="btn btn-outline-success btn-sm flex-fill" @click="cerrarCV(docente)">
                     <i class="bi bi-lock me-1"></i>Cerrar CV
@@ -191,41 +186,6 @@
           <div v-if="curriculumsFiltrados.length === 0" class="col-12 text-center py-5">
             <i class="bi bi-search-heart display-1 text-light"></i>
             <p class="text-muted mt-3">No se encontraron docentes con ese nombre, folio o correo.</p>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Modal contraseña admin -->
-    <div class="modal fade" id="modalPasswordAdmin" tabindex="-1" aria-labelledby="passwordAdminLabel"
-      aria-hidden="true">
-      <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content">
-          <div class="modal-header bg-dark text-white">
-            <h5 class="modal-title" id="passwordAdminLabel">
-              <i class="bi bi-key me-2"></i>Contraseña del docente
-            </h5>
-            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
-              aria-label="Close"></button>
-          </div>
-          <div class="modal-body">
-            <p class="mb-2">
-              Contraseña para
-              <strong>{{ docentePassword?.nombre || docentePassword?.correo_institucional || 'docente' }}</strong>:
-            </p>
-            <div class="input-group mb-3">
-              <input type="text" class="form-control text-center fw-bold" :value="passwordGenerada" readonly>
-            </div>
-            <button type="button" class="btn btn-outline-primary w-100" @click="copiarPasswordAdmin">
-              <i class="bi" :class="passwordCopiada ? 'bi-check2-circle' : 'bi-clipboard'"></i>
-              {{ passwordCopiada ? 'Contraseña copiada' : 'Copiar contraseña' }}
-            </button>
-            <div class="alert alert-warning mt-3 mb-0 small">
-              Esta contraseña se muestra una sola vez. Cópiala y entrégala personalmente al docente.
-            </div>
-          </div>
-          <div class="modal-footer">
-            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
           </div>
         </div>
       </div>
@@ -289,8 +249,8 @@
   <script src="js/vue3.js"></script>
   <script src="js/axios.min.js"></script>
   <script src="bootstrap/js/bootstrap.bundle.min.js"></script>
-  <script src="js/config.js?v=20261129"></script>
-  <script src="js/ver-latest.js?v=20261129"></script>
+  <script src="js/config.js?v=20261201"></script>
+  <script src="js/ver-latest.js?v=20261201"></script>
 </body>
 
 </html>

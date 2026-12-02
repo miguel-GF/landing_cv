@@ -212,9 +212,6 @@ createApp({
     const correoAcceso = ref("");
     const correoAccesoValido = ref(true);
     const passwordAcceso = ref("");
-    const passwordNueva = ref("");
-    const passwordCopiada = ref(false);
-    const mensajeCopiar = ref("");
 
     const buscando = ref(false);
     const guardando = ref(false);
@@ -236,7 +233,6 @@ createApp({
     const fotoPorRecortar = ref("");
     let fotoArchivoIdActual = null;
 
-    let modalPasswordNueva = null;
     let modalError = null;
     let modalExito = null;
     let modalCropFoto = null;
@@ -248,10 +244,6 @@ createApp({
 
     const erroresFormato = computed(() => {
       const errores = [];
-
-      if (!formulario.correoInstitucional || !emailValido(formulario.correoInstitucional)) {
-        errores.push("El correo institucional no es válido.");
-      }
 
       if (formulario.nombre && !validacionNombre(formulario.nombre)) {
         errores.push("El nombre solo puede contener letras y espacios.");
@@ -374,9 +366,6 @@ createApp({
       correoAcceso.value = "";
       correoAccesoValido.value = true;
       passwordAcceso.value = "";
-      passwordNueva.value = "";
-      passwordCopiada.value = false;
-      mensajeCopiar.value = "";
       estadoCaptura.value = null;
       expedienteCerrado.value = false;
     };
@@ -558,48 +547,7 @@ createApp({
       if (modalExito) modalExito.show();
     };
 
-    const copiarAlPortapapeles = async (valor) => {
-      try {
-        if (navigator.clipboard?.writeText) {
-          await navigator.clipboard.writeText(valor);
-          return true;
-        }
-      } catch (error) {
-        // Continuar con el metodo alternativo.
-      }
-
-      try {
-        // Si hay un modal abierto, el textarea debe ir dentro para que el
-        // focus trap de Bootstrap no le quite la seleccion.
-        const modalAbierto = document.querySelector(".modal.show");
-        const contenedor = modalAbierto || document.body;
-        const input = document.createElement("textarea");
-
-        input.value = valor;
-        input.setAttribute("readonly", "");
-        input.style.position = "fixed";
-        input.style.top = "0";
-        input.style.left = "0";
-        input.style.width = "1px";
-        input.style.height = "1px";
-        input.style.padding = "0";
-        input.style.border = "0";
-        input.style.opacity = "0";
-
-        contenedor.appendChild(input);
-        input.focus();
-        input.select();
-        input.setSelectionRange(0, input.value.length);
-
-        const copiado = document.execCommand("copy");
-        contenedor.removeChild(input);
-        return copiado;
-      } catch (error) {
-        return false;
-      }
-    };
-
-    const consultarCorreo = async () => {
+    const accederConPassword = async () => {
       const correo = String(correoAcceso.value || "").trim().toLowerCase();
 
       if (!emailValido(correo)) {
@@ -608,100 +556,6 @@ createApp({
       }
 
       correoAccesoValido.value = true;
-      buscando.value = true;
-
-      try {
-        const { data } = await axios.post(
-          `${API}/docente/cv/correo`,
-          { correo },
-          { headers: HEADERS }
-        );
-
-        if (Number(data.status) !== 200) {
-          throw new Error(data.mensaje || "No se pudo consultar el correo.");
-        }
-
-        if (data.estado === "creado") {
-          limpiarFormulario();
-          correoAcceso.value = correo;
-          tokenAcceso.value = data.token || "";
-          curriculumId.value = data.curriculum?.curriculum_docente_id || null;
-          passwordNueva.value = data.password || "";
-          passwordCopiada.value = false;
-          mensajeCopiar.value = "";
-          estadoCaptura.value = "nuevo";
-          aplicarCurriculum(data.curriculum);
-          if (modalPasswordNueva) modalPasswordNueva.show();
-          return;
-        }
-
-        if (data.estado === "password_requerido") {
-          correoAcceso.value = correo;
-          passwordAcceso.value = "";
-          mensajeInfo.value = data.mensaje || "";
-          pantalla.value = "password";
-          window.scrollTo({ top: 0, behavior: "smooth" });
-          return;
-        }
-
-        if (data.estado === "sin_password") {
-          correoAcceso.value = correo;
-          mensajeInfo.value =
-            data.mensaje ||
-            "Tu expediente ya existe, pero aún no tiene contraseña. Contacta a soporte para que te la proporcionen.";
-          pantalla.value = "sin_password";
-          window.scrollTo({ top: 0, behavior: "smooth" });
-          return;
-        }
-
-        throw new Error(data.mensaje || "No se pudo consultar el correo.");
-      } catch (error) {
-        mostrarError(error);
-      } finally {
-        buscando.value = false;
-      }
-    };
-
-    const copiarPasswordNueva = async () => {
-      if (!passwordNueva.value) return;
-
-      const copiado = await copiarAlPortapapeles(passwordNueva.value);
-      passwordCopiada.value = copiado;
-
-      if (copiado) {
-        mensajeCopiar.value = "";
-        return;
-      }
-
-      // Si el navegador bloquea el portapapeles, dejamos la contraseña
-      // seleccionada para que el docente solo presione Ctrl+C.
-      const input = document.getElementById("password_nueva_texto");
-      if (input) {
-        input.focus();
-        input.select();
-        input.setSelectionRange(0, input.value.length);
-      }
-
-      mensajeCopiar.value =
-        "No se pudo copiar automáticamente. La contraseña quedó seleccionada: presiona Ctrl+C (o Cmd+C) para copiarla.";
-    };
-
-    const continuarConPasswordNueva = () => {
-      if (!passwordCopiada.value) return;
-
-      if (modalPasswordNueva) modalPasswordNueva.hide();
-
-      passwordNueva.value = "";
-      passwordCopiada.value = false;
-      mensajeCopiar.value = "";
-      pantalla.value = "formulario";
-      mensajeInfo.value =
-        "Tu expediente fue creado. Captura tu información y guarda los cambios cuando lo necesites.";
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    };
-
-    const accederConPassword = async () => {
-      const correo = String(correoAcceso.value || "").trim().toLowerCase();
 
       if (!passwordAcceso.value) {
         mensajeError.value = "Ingresa tu contraseña.";
@@ -722,14 +576,19 @@ createApp({
           throw new Error(data.mensaje || "No se pudo acceder al expediente.");
         }
 
+        const esNuevo = data.estado === "creado";
+
         limpiarFormulario();
         correoAcceso.value = correo;
+        passwordAcceso.value = "";
         tokenAcceso.value = data.token || "";
         curriculumId.value = data.curriculum?.curriculum_docente_id || null;
-        estadoCaptura.value = "existente";
+        estadoCaptura.value = esNuevo ? "nuevo" : "existente";
         aplicarCurriculum(data.curriculum);
         aplicarDocumentos(data.documentos || []);
-        mensajeInfo.value = `Bienvenido de nuevo. Ya llevas ${progreso.value.porcentaje}% de tu expediente.`;
+        mensajeInfo.value = esNuevo
+          ? "Tu expediente fue creado. Captura tu información y guarda los cambios cuando lo necesites."
+          : `Bienvenido de nuevo. Ya llevas ${progreso.value.porcentaje}% de tu expediente.`;
         pantalla.value = "formulario";
         window.scrollTo({ top: 0, behavior: "smooth" });
       } catch (error) {
@@ -751,7 +610,6 @@ createApp({
         estadoCivil: formulario.estadoCivil,
         genero: formulario.genero,
         correo: formulario.correo,
-        correoInstitucional: formulario.correoInstitucional,
         celular: normalizarCelular(formulario.celular),
         facebook: formulario.facebook,
         telefono: formulario.telefono,
@@ -1093,10 +951,6 @@ createApp({
         cargaInicial.value = true;
       }, 300);
 
-      modalPasswordNueva = new bootstrap.Modal(
-        document.getElementById("modalPasswordNueva"),
-        { backdrop: "static", keyboard: false }
-      );
       modalError = new bootstrap.Modal(document.getElementById("modalError"));
       modalExito = new bootstrap.Modal(document.getElementById("modalExito"));
       modalCropFoto = new bootstrap.Modal(
@@ -1110,7 +964,7 @@ createApp({
         elementoCrop.addEventListener("hidden.bs.modal", destruirCropper);
       }
 
-      ["modalPasswordNueva", "modalError", "modalExito", "modalCropFoto"].forEach((id) => {
+      ["modalError", "modalExito", "modalCropFoto"].forEach((id) => {
         const elemento = document.getElementById(id);
         if (elemento) elemento.addEventListener("hidden.bs.modal", limpiarBackdrops);
       });
@@ -1123,9 +977,6 @@ createApp({
       correoAcceso,
       correoAccesoValido,
       passwordAcceso,
-      passwordNueva,
-      passwordCopiada,
-      mensajeCopiar,
       buscando,
       guardando,
       guardadoEn,
@@ -1148,9 +999,6 @@ createApp({
       celularFormateado,
       documentosRequeridos: DOCUMENTOS_REQUERIDOS,
       documentosFormulario: DOCUMENTOS_FORMULARIO,
-      consultarCorreo,
-      copiarPasswordNueva,
-      continuarConPasswordNueva,
       accederConPassword,
       guardarAvance,
       onCelularFormularioInput,

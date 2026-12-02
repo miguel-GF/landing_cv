@@ -20,25 +20,25 @@ futura a PHP o a una herramienta de compilacion como Vite.
 
 ## Flujo de captura
 
-1. El docente captura su **correo institucional** en la pantalla inicial.
-2. La API consulta si el correo ya existe:
-   - **No existe:** crea el expediente y genera una contraseña segura de 12
-     caracteres. La contraseña se muestra una sola vez y el docente debe copiarla
-     para continuar.
-   - **Existe con contraseña:** solicita la contraseña para abrir el expediente.
-   - **Existe sin contraseña:** muestra un aviso para contactar a soporte.
-3. Después de validar correo y contraseña, el docente puede capturar, guardar y
-   actualizar su información cuando quiera. El expediente ya no se bloquea para él.
-4. El indicador flotante muestra el porcentaje, lo capturado y lo que falta.
-5. El **admin** puede generar/restablecer contraseñas y cerrar o reabrir un CV.
-   El cierre no impide que el docente siga actualizando su información.
+1. El docente inicia sesión con su **correo institucional** y la **contraseña del
+   sistema escolar** (tabla `usuarios` de `school-control`). Solo entran usuarios
+   con `tipo = 'Docente'` y `status = 'ACTIVO'`.
+2. Si el correo no es de un docente activo o la contraseña no coincide, no se
+   entra y no se crea nada.
+3. Si el docente es válido y aún no tiene expediente, se crea uno ligado a su
+   correo (con el nombre de `usuarios`). Si ya tiene, se abre el existente.
+4. El docente puede capturar, guardar y actualizar su información. El correo
+   institucional se copia de `usuarios` y no se puede editar. Si el admin cerró el expediente, el
+   docente solo puede consultarlo (modo lectura).
+5. El indicador flotante muestra el porcentaje, lo capturado y lo que falta.
+6. El **admin** puede cerrar o reabrir un CV. Las contraseñas se administran en
+   el sistema escolar, no en este portal.
 
 ## Endpoints usados
 
-- `POST /api/v1/docente/cv/correo` - consulta o crea un expediente por correo.
-- `POST /api/v1/docente/cv/acceder` - valida correo y contraseña.
+- `POST /api/v1/docente/cv/acceder` - valida correo y contraseña contra `usuarios`;
+  crea el expediente si el docente aún no tiene.
 - `POST /api/v1/docente/cv/{id}` - guarda cambios. Requiere el header `X-CV-Token`.
-- `POST /api/v1/docente/cv/{id}/password` - admin: genera/restablece contraseña.
 - `POST /api/v1/docente/cv/{id}/finalizar` - admin: cierra el CV.
 - `POST /api/v1/docente/cv/{id}/reabrir` - admin: reabre el CV.
 - `GET /api/v1/docente/cv/{id}` - detalle completo con documentos activos.
